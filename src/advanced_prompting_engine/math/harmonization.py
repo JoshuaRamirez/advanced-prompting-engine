@@ -7,8 +7,10 @@ to receive each other's activations. Harmonization measures how well the
 activations on two paired faces correspond positionally.
 
 Polarity convention provides commensurability (same position = same archetype).
-Cube pairing provides directionality (specific faces listen to each other).
-This module computes the resonance between paired faces.
+Cube pairing provides strict directionality (an ethical/structural law where 
+specific faces are duty-bound to listen to each other). This module computes 
+the resonance between paired faces to serve its ultimate teleological purpose: 
+validating the overall dialectical stability of the prompt's manifold.
 """
 
 from __future__ import annotations
@@ -56,6 +58,17 @@ def compute_harmonization(
             constructs_ground = []
             constructs_grounded = []
 
+        coverage_a = _activation_coverage(constructs_a) if constructs_a else 0.0
+        coverage_b = _activation_coverage(constructs_b) if constructs_b else 0.0
+
+        # Ethical/Structural Law Enforcement (Ethics): 
+        # It is a violation of the manifold's laws if the grounded face 
+        # is activated but its required grounding foundation is empty.
+        is_structural_violation = False
+        if grounding_face is not None:
+            if not constructs_ground and constructs_grounded:
+                is_structural_violation = True
+
         if not constructs_a or not constructs_b:
             results.append(
                 {
@@ -65,15 +78,14 @@ def compute_harmonization(
                     "grounding_face": grounding_face,
                     "grounded_face": grounded_face,
                     "alignment": 0.0,
-                    "coverage_a": 0.0,
-                    "coverage_b": 0.0,
+                    "coverage_a": float(coverage_a),
+                    "coverage_b": float(coverage_b),
+                    "is_structural_violation": is_structural_violation,
                 }
             )
             continue
 
         alignment = _positional_alignment(constructs_a, constructs_b)
-        coverage_a = _activation_coverage(constructs_a)
-        coverage_b = _activation_coverage(constructs_b)
 
         # Symmetric resonance: both faces must be activated AND aligned.
         # Retained for backward compat and as the "both together" metric.
@@ -108,6 +120,7 @@ def compute_harmonization(
                 "alignment": float(alignment),
                 "coverage_a": float(coverage_a),
                 "coverage_b": float(coverage_b),
+                "is_structural_violation": is_structural_violation,
             }
         )
 
