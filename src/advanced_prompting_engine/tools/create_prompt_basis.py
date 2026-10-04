@@ -94,10 +94,11 @@ def _compact(basis: dict) -> dict:
 
 
 def _focused(basis: dict) -> dict:
-    """Guidance-centric output: only what a prompt engineer needs (~500 bytes).
+    """Guidance-centric output: strict epistemic filtering for prompt engineering.
 
-    Returns the guidance synthesis, top 5 faces with position data,
-    gap statements, strongest resonance, and coherence score.
+    By enforcing a deontological rule-set against verbosity (only returning the 
+    highest-weight ontological coordinates and core guidance), this filter reduces
+    the 52KB manifold state to a ~500-byte structural synthesis.
     """
     guidance = basis.get("guidance", {})
     coordinate = basis.get("coordinate", {})
