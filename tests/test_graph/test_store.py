@@ -1,13 +1,15 @@
 """Tests for SQLite persistence layer (v2: faces, 12x12 grid)."""
 
-import json
 import os
 import sqlite3
 import tempfile
 
 import pytest
 
-from advanced_prompting_engine.graph.canonical import build_canonical_graph, CANONICAL_VERSION
+from advanced_prompting_engine.graph.canonical import (
+    CANONICAL_VERSION,
+    build_canonical_graph,
+)
 from advanced_prompting_engine.graph.store import SqliteStore
 
 
@@ -26,7 +28,8 @@ def initialized_store(tmp_db):
     store = SqliteStore(db_path=tmp_db)
     nodes, edges = build_canonical_graph()
     store.initialize_canonical(nodes, edges, CANONICAL_VERSION)
-    return store
+    yield store
+    store.close()
 
 
 class TestInitialization:
@@ -34,9 +37,7 @@ class TestInitialization:
         store = SqliteStore(db_path=tmp_db)
         store.create_tables()
         # Verify tables exist
-        rows = store.conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-        ).fetchall()
+        rows = store.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         names = {r["name"] for r in rows}
         assert "canonical_nodes" in names
         assert "canonical_edges" in names
@@ -91,21 +92,15 @@ class TestWriteProtection:
 
     def test_cannot_delete_canonical_node(self, initialized_store):
         with pytest.raises(sqlite3.IntegrityError, match="cannot be deleted"):
-            initialized_store.conn.execute(
-                "DELETE FROM canonical_nodes WHERE id='ontology'"
-            )
+            initialized_store.conn.execute("DELETE FROM canonical_nodes WHERE id='ontology'")
 
     def test_cannot_update_canonical_edge(self, initialized_store):
         with pytest.raises(sqlite3.IntegrityError, match="immutable"):
-            initialized_store.conn.execute(
-                "UPDATE canonical_edges SET relation='xxx' WHERE id=1"
-            )
+            initialized_store.conn.execute("UPDATE canonical_edges SET relation='xxx' WHERE id=1")
 
     def test_cannot_delete_canonical_edge(self, initialized_store):
         with pytest.raises(sqlite3.IntegrityError, match="cannot be deleted"):
-            initialized_store.conn.execute(
-                "DELETE FROM canonical_edges WHERE id=1"
-            )
+            initialized_store.conn.execute("DELETE FROM canonical_edges WHERE id=1")
 
 
 class TestRoundTrip:
@@ -126,7 +121,12 @@ class TestRoundTrip:
 
 class TestUserData:
     def test_insert_user_node(self, initialized_store):
-        node = {"id": "test.custom_1", "type": "construct", "tier": 2, "face": "ontology"}
+        node = {
+            "id": "test.custom_1",
+            "type": "construct",
+            "tier": 2,
+            "face": "ontology",
+        }
         initialized_store.insert_user_node(node)
         loaded = initialized_store.load_user_nodes()
         assert len(loaded) == 1
@@ -134,16 +134,16 @@ class TestUserData:
 
     def test_insert_user_edge(self, initialized_store):
         initialized_store.insert_user_edge(
-            "ontology.0_0", "epistemology.0_0", "COMPATIBLE_WITH",
-            properties={"strength": 0.7}
+            "ontology.0_0",
+            "epistemology.0_0",
+            "COMPATIBLE_WITH",
+            properties={"strength": 0.7},
         )
         loaded = initialized_store.load_user_edges()
         assert len(loaded) == 1
         assert loaded[0]["relation"] == "COMPATIBLE_WITH"
 
     def test_delete_user_edge(self, initialized_store):
-        initialized_store.insert_user_edge(
-            "ontology.0_0", "epistemology.0_0", "COMPATIBLE_WITH"
-        )
+        initialized_store.insert_user_edge("ontology.0_0", "epistemology.0_0", "COMPATIBLE_WITH")
         initialized_store.delete_user_edge("ontology.0_0", "epistemology.0_0", "COMPATIBLE_WITH")
         assert len(initialized_store.load_user_edges()) == 0
