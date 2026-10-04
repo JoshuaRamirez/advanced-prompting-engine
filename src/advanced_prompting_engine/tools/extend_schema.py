@@ -1,6 +1,12 @@
-"""MCP Tool: extend_schema — authoring with contradiction detection.
+"""MCP Tool: extend_schema — deontological authoring and ontological expansion.
 
 Authoritative source: CONSTRUCT-v2.md, ADR-006.
+
+Expands the graph's ontology (adding constructs and relations) while strictly 
+enforcing its structural laws. This tool operates as a deontological gatekeeper: 
+it will proactively block any mutation that introduces a topological contradiction, 
+ensuring the manifold's epistemic integrity remains absolute.
+
 2 operations: add_construct, add_relation.
 """
 
