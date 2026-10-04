@@ -130,6 +130,82 @@ class TestTriadCascade:
         assert not any(f["type"] == "triad_cascade" for f in flags)
 
 
+class TestGroundingMissing:
+    def test_praxeology_dominant_ontology_at_floor(self):
+        coord = _coord(
+            praxeology=0.75,
+            ontology=0.08,
+            epistemology=0.40,
+        )
+        flags = compute_precedence_flags(coord)
+        gm = [f for f in flags if f["type"] == "grounding_missing"]
+        assert len(gm) == 1
+        assert gm[0]["applied_face"] == "praxeology"
+        assert gm[0]["grounding_face"] == "ontology"
+        assert "action without ontological entities" in gm[0]["message"].lower()
+
+    def test_methodology_dominant_epistemology_at_floor(self):
+        coord = _coord(
+            methodology=0.70,
+            epistemology=0.10,
+            ontology=0.50,
+        )
+        flags = compute_precedence_flags(coord)
+        gm = [f for f in flags if f["type"] == "grounding_missing"]
+        assert len(gm) == 1
+        assert gm[0]["applied_face"] == "methodology"
+        assert gm[0]["grounding_face"] == "epistemology"
+        assert "procedure without epistemic verification" in gm[0]["message"].lower()
+
+    def test_heuristics_dominant_teleology_at_floor(self):
+        coord = _coord(
+            heuristics=0.65,
+            teleology=0.05,
+            ontology=0.50,
+            epistemology=0.40,
+        )
+        flags = compute_precedence_flags(coord)
+        gm = [f for f in flags if f["type"] == "grounding_missing"]
+        assert len(gm) == 1
+        assert gm[0]["applied_face"] == "heuristics"
+        assert gm[0]["grounding_face"] == "teleology"
+
+    def test_aesthetics_and_hermeneutics_dominant_without_grounding(self):
+        coord = _coord(
+            aesthetics=0.62,
+            phenomenology=0.12,
+            hermeneutics=0.68,
+            semiotics=0.11,
+            ontology=0.50,
+            epistemology=0.40,
+        )
+        flags = compute_precedence_flags(coord)
+        gm = [f for f in flags if f["type"] == "grounding_missing"]
+        applied = {f["applied_face"] for f in gm}
+        assert applied == {"aesthetics", "hermeneutics"}
+
+    def test_both_applied_and_grounding_high_no_flag(self):
+        coord = _coord(
+            praxeology=0.75,
+            ontology=0.65,
+            methodology=0.70,
+            epistemology=0.60,
+        )
+        flags = compute_precedence_flags(coord)
+        assert not any(f["type"] == "grounding_missing" for f in flags)
+
+    def test_defensive_non_dict_weights(self):
+        raw_weights = {
+            "praxeology": 0.75,
+            "ontology": 0.05,
+            "epistemology": 0.40,
+        }
+        flags = compute_precedence_flags(raw_weights)
+        gm = [f for f in flags if f["type"] == "grounding_missing"]
+        assert len(gm) == 1
+        assert gm[0]["applied_face"] == "praxeology"
+
+
 class TestNoFlagCases:
     def test_empty_coordinate(self):
         assert compute_precedence_flags({}) == []
