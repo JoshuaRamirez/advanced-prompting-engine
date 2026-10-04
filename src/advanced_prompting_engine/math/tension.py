@@ -6,6 +6,9 @@ v2 replaces v1's declared-edge traversal with positional correspondence:
 - Same position across faces = low tension (shared archetype)
 - Opposite position across faces = high tension (opposed archetype)
 - Cube stratification modulates: paired nexi dampen, opposite nexi amplify
+
+Ethical structural law: Paired faces are duty-bound to harmonize. If their 
+activations are maximally distant, it registers as a structural violation.
 """
 
 from __future__ import annotations
@@ -85,15 +88,21 @@ def compute_tensions(
                         tier,
                     )
                     if t >= 0.01:
+                        # Ethical/Structural Law: Paired faces are duty-bound to harmonize.
+                        # If they are maximally distant (>0.8), it is a structural violation.
+                        pos_dist = positional_distance(ca["x"], ca["y"], cb["x"], cb["y"])
+                        is_structural_violation = False
+                        if tier == NexusTier.PAIRED.value and pos_dist > 0.8:
+                            is_structural_violation = True
+
                         tensions.append(
                             {
                                 "between": [ca["id"], cb["id"]],
                                 "faces": [face_a, face_b],
                                 "magnitude": t,
                                 "cube_tier": tier,
-                                "positional_distance": positional_distance(
-                                    ca["x"], ca["y"], cb["x"], cb["y"]
-                                ),
+                                "positional_distance": pos_dist,
+                                "is_structural_violation": is_structural_violation,
                             }
                         )
 
