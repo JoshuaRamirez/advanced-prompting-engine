@@ -1,10 +1,14 @@
-"""Stage 6 — Nexus/Gem Analyzer: compute gems for active face pairs.
+"""Stage 6 — Nexus/Gem Analyzer: compute and rank gems for active face pairs.
 
 Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 6).
 
 66 unique nexus pairs (12 faces, choose 2), producing 132 directional gems.
 Each gem is modulated by the cube tier of the nexus (paired/adjacent/opposite).
 Also computes harmonization scores for the 6 complementary cube pairs.
+
+Teleological function: This stage does not merely gather interaction data; it 
+sorts and ranks the resulting gems to immediately surface the most dominant 
+interaction vectors (purpose-grounding).
 """
 
 from __future__ import annotations
@@ -61,6 +65,10 @@ class NexusGemAnalyzer:
                         "cube_tier": gem["cube_tier"],
                     }
                 )
+
+        # Teleology (Outcome): Sort by magnitude descending to surface dominant vectors.
+        gems.sort(key=lambda g: g["magnitude"], reverse=True)
+        nexus_details.sort(key=lambda n: n["magnitude"], reverse=True)
 
         state.gems = gems
         state.nexus_details = nexus_details
