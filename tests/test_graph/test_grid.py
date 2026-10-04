@@ -65,10 +65,10 @@ def test_center_positions():
 
 
 def test_potency_values():
-    assert potency(0, 0) == 1.0    # corner
-    assert potency(5, 0) == 0.9    # midpoint
-    assert potency(1, 0) == 0.8    # edge
-    assert potency(5, 5) == 0.6    # center
+    assert potency(0, 0) == 1.0  # corner
+    assert potency(5, 0) == 0.9  # midpoint
+    assert potency(1, 0) == 0.8  # edge
+    assert potency(5, 5) == 0.6  # center
 
 
 def test_potency_matrix_shape_and_values():
@@ -116,10 +116,10 @@ def test_spectrum_no_duplicates():
 
 
 def test_is_edge_point():
-    assert is_edge_point(0, 0) is True    # corner
-    assert is_edge_point(5, 0) is True    # midpoint
-    assert is_edge_point(3, 0) is True    # edge
-    assert is_edge_point(5, 5) is False   # center
+    assert is_edge_point(0, 0) is True  # corner
+    assert is_edge_point(5, 0) is True  # midpoint
+    assert is_edge_point(3, 0) is True  # edge
+    assert is_edge_point(5, 5) is False  # center
 
 
 def test_total_edge_points():

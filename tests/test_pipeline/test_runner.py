@@ -28,8 +28,13 @@ def full_pipeline():
         # Add reverse for symmetric relations
         if e.get("relation") in SYMMETRIC_RELATIONS:
             rev = {k: v for k, v in e.items() if k not in ("source_id", "target_id")}
-            G.add_edge(e["target_id"], e["source_id"],
-                       source_id=e["target_id"], target_id=e["source_id"], **rev)
+            G.add_edge(
+                e["target_id"],
+                e["source_id"],
+                source_id=e["target_id"],
+                target_id=e["source_id"],
+                **rev,
+            )
 
     query = GraphQueryLayer(G)
     tfidf_cache = TfidfCache()
@@ -79,7 +84,11 @@ class TestIntentInput:
             assert "contribution" in spoke
             assert "classification" in spoke
             assert spoke["classification"] in (
-                "coherent", "dominant", "fragmented", "moderate", "weakly_integrated"
+                "coherent",
+                "dominant",
+                "fragmented",
+                "moderate",
+                "weakly_integrated",
             )
 
     def test_central_gem_present(self, full_pipeline):
@@ -149,18 +158,28 @@ class TestEmptyInput:
 class TestCompactOutput:
     def test_compact_has_expected_keys(self, full_pipeline):
         from advanced_prompting_engine.tools.create_prompt_basis import _compact
+
         coord = {f: {"x": 0, "y": 0, "weight": 1.0} for f in ALL_FACES}
         full = full_pipeline.run(coord)
         compact = _compact(full)
-        expected = {"coordinate", "control_type_composition",
-                    "structural_profile", "tensions_summary",
-                    "harmonization", "spokes", "central_gem",
-                    "precedence_flags", "construction_questions"}
+        expected = {
+            "coordinate",
+            "control_type_composition",
+            "structural_profile",
+            "tensions_summary",
+            "harmonization",
+            "spokes",
+            "central_gem",
+            "precedence_flags",
+            "construction_questions",
+        }
         assert set(compact.keys()) == expected
 
     def test_compact_is_small(self, full_pipeline):
         import json
+
         from advanced_prompting_engine.tools.create_prompt_basis import _compact
+
         coord = {f: {"x": 5, "y": 5, "weight": 0.5} for f in ALL_FACES}
         full = full_pipeline.run(coord)
         compact = _compact(full)
@@ -171,6 +190,7 @@ class TestCompactOutput:
 
     def test_compact_has_position_summary(self, full_pipeline):
         from advanced_prompting_engine.tools.create_prompt_basis import _compact
+
         coord = {f: {"x": 0, "y": 0, "weight": 1.0} for f in ALL_FACES}
         full = full_pipeline.run(coord)
         compact = _compact(full)

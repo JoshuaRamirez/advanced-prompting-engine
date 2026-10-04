@@ -1,7 +1,12 @@
 """Tests for TF-IDF vectorization and cosine similarity."""
 
 import numpy as np
-from advanced_prompting_engine.math.tfidf import build_tfidf_matrix, cosine_similarity, vectorize_query
+
+from advanced_prompting_engine.math.tfidf import (
+    build_tfidf_matrix,
+    cosine_similarity,
+    vectorize_query,
+)
 
 
 def test_empty_documents():

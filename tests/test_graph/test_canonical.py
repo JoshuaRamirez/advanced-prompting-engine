@@ -5,7 +5,6 @@ from collections import Counter
 from advanced_prompting_engine.graph.canonical import (
     BASE_QUESTIONS,
     CANONICAL_VERSION,
-    CENTRAL_GEM_CONTENT,
     NEXUS_CONTENT,
     build_canonical_graph,
     derive_tags,
@@ -155,7 +154,9 @@ class TestNexi:
         valid_tiers = {t.value for t in NexusTier}
         for n in nodes:
             assert "cube_tier" in n, f"{n['id']} missing cube_tier"
-            assert n["cube_tier"] in valid_tiers, f"{n['id']} has invalid cube_tier: {n['cube_tier']}"
+            assert n["cube_tier"] in valid_tiers, (
+                f"{n['id']} has invalid cube_tier: {n['cube_tier']}"
+            )
 
     def test_paired_tier_for_cube_pairs(self):
         """Cube pair faces should produce 'paired' tier nexi."""

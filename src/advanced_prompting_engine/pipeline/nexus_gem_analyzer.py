@@ -28,10 +28,7 @@ class NexusGemAnalyzer:
         # Build cube tier lookup (string values matching TIER_GEM_MODIFIERS keys)
         tier_lookup = self._build_tier_lookup()
 
-        active_faces = [
-            f for f, constructs in state.active_constructs.items()
-            if constructs
-        ]
+        active_faces = [f for f, constructs in state.active_constructs.items() if constructs]
 
         gems = []
         nexus_details = []
@@ -48,17 +45,22 @@ class NexusGemAnalyzer:
                 )
 
                 gem = compute_gem(
-                    source, target, state.active_constructs, cube_tier,
+                    source,
+                    target,
+                    state.active_constructs,
+                    cube_tier,
                 )
                 gems.append(gem)
-                nexus_details.append({
-                    "nexus": gem["nexus"],
-                    "source_face": source,
-                    "target_face": target,
-                    "magnitude": gem["magnitude"],
-                    "type": gem["type"],
-                    "cube_tier": gem["cube_tier"],
-                })
+                nexus_details.append(
+                    {
+                        "nexus": gem["nexus"],
+                        "source_face": source,
+                        "target_face": target,
+                        "magnitude": gem["magnitude"],
+                        "type": gem["type"],
+                        "cube_tier": gem["cube_tier"],
+                    }
+                )
 
         state.gems = gems
         state.nexus_details = nexus_details

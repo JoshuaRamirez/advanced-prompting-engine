@@ -4,7 +4,6 @@ import networkx as nx
 import pytest
 
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.graph.schema import CUBE_PAIRS, NexusTier
 
 
 @pytest.fixture
@@ -15,25 +14,65 @@ def sample_graph():
     G.add_node("ontology", type="face", tier=1, provenance="canonical")
     G.add_node("epistemology", type="face", tier=1, provenance="canonical")
     # Constructs
-    G.add_node("ontology.0_0", type="construct", face="ontology", x=0, y=0,
-               classification="corner", potency=1.0, provenance="canonical",
-               question="Q1", tags=["test"])
-    G.add_node("ontology.5_5", type="construct", face="ontology", x=5, y=5,
-               classification="center", potency=0.6, provenance="canonical",
-               question="Q2", tags=["test"])
-    G.add_node("ontology.11_11", type="construct", face="ontology", x=11, y=11,
-               classification="corner", potency=1.0, provenance="canonical",
-               question="Q3", tags=["test"])
-    G.add_node("epistemology.0_0", type="construct", face="epistemology", x=0, y=0,
-               classification="corner", potency=1.0, provenance="canonical",
-               question="Q4", tags=["test"])
+    G.add_node(
+        "ontology.0_0",
+        type="construct",
+        face="ontology",
+        x=0,
+        y=0,
+        classification="corner",
+        potency=1.0,
+        provenance="canonical",
+        question="Q1",
+        tags=["test"],
+    )
+    G.add_node(
+        "ontology.5_5",
+        type="construct",
+        face="ontology",
+        x=5,
+        y=5,
+        classification="center",
+        potency=0.6,
+        provenance="canonical",
+        question="Q2",
+        tags=["test"],
+    )
+    G.add_node(
+        "ontology.11_11",
+        type="construct",
+        face="ontology",
+        x=11,
+        y=11,
+        classification="corner",
+        potency=1.0,
+        provenance="canonical",
+        question="Q3",
+        tags=["test"],
+    )
+    G.add_node(
+        "epistemology.0_0",
+        type="construct",
+        face="epistemology",
+        x=0,
+        y=0,
+        classification="corner",
+        potency=1.0,
+        provenance="canonical",
+        question="Q4",
+        tags=["test"],
+    )
     # Spectrum opposition
-    G.add_edge("ontology.0_0", "ontology.11_11", relation="SPECTRUM_OPPOSITION",
-               strength=0.6)
+    G.add_edge("ontology.0_0", "ontology.11_11", relation="SPECTRUM_OPPOSITION", strength=0.6)
     # Nexus
-    G.add_node("nexus.ontology.epistemology", type="nexus",
-               source_face="ontology", target_face="epistemology",
-               cube_tier="adjacent", provenance="canonical")
+    G.add_node(
+        "nexus.ontology.epistemology",
+        type="nexus",
+        source_face="ontology",
+        target_face="epistemology",
+        cube_tier="adjacent",
+        provenance="canonical",
+    )
     # HAS_CONSTRUCT
     G.add_edge("ontology", "ontology.0_0", relation="HAS_CONSTRUCT")
     return G

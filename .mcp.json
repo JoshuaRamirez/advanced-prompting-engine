@@ -8,7 +8,7 @@
         "--name",
         "advanced-prompting-engine",
         "--",
-        "python3",
+        "/Users/joshua/Developer/advanced-prompting-engine/.venv/bin/python3",
         "-m",
         "advanced_prompting_engine"
       ]

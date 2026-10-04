@@ -7,15 +7,14 @@ mutually exclusive parameters, and compact output structure.
 import networkx as nx
 import pytest
 
-from advanced_prompting_engine.graph.canonical import build_canonical_graph
-from advanced_prompting_engine.graph.schema import ALL_FACES, SYMMETRIC_RELATIONS
-from advanced_prompting_engine.graph.query import GraphQueryLayer
 from advanced_prompting_engine.cache.embedding import EmbeddingCache
 from advanced_prompting_engine.cache.tfidf import TfidfCache
+from advanced_prompting_engine.graph.canonical import build_canonical_graph
+from advanced_prompting_engine.graph.query import GraphQueryLayer
+from advanced_prompting_engine.graph.schema import ALL_FACES, SYMMETRIC_RELATIONS
 from advanced_prompting_engine.pipeline.runner import PipelineRunner
 from advanced_prompting_engine.tools.create_prompt_basis import (
     handle_create_prompt_basis,
-    _compact,
 )
 
 
@@ -31,7 +30,8 @@ def pipeline():
     for e in edges:
         if e.get("relation") in SYMMETRIC_RELATIONS:
             G.add_edge(
-                e["target_id"], e["source_id"],
+                e["target_id"],
+                e["source_id"],
                 **{k: v for k, v in e.items() if k not in ("source_id", "target_id")},
                 source_id=e["target_id"],
                 target_id=e["source_id"],
@@ -52,9 +52,7 @@ class TestCreatePromptBasis:
 
     def test_both_intent_and_coordinate_is_error(self, pipeline):
         coord = {f: {"x": 5, "y": 5, "weight": 0.5} for f in ALL_FACES}
-        result = handle_create_prompt_basis(
-            pipeline, intent="What is truth?", coordinate=coord
-        )
+        result = handle_create_prompt_basis(pipeline, intent="What is truth?", coordinate=coord)
         assert result["status"] == "error"
         assert "not both" in result["message"]
 
@@ -79,8 +77,12 @@ class TestCreatePromptBasis:
         assert result["status"] == "success"
         basis = result["construction_basis"]
         expected_keys = {
-            "coordinate", "tensions_summary", "harmonization",
-            "spokes", "central_gem", "construction_questions",
+            "coordinate",
+            "tensions_summary",
+            "harmonization",
+            "spokes",
+            "central_gem",
+            "construction_questions",
         }
         for key in expected_keys:
             assert key in basis, f"Missing key '{key}' in compact output"

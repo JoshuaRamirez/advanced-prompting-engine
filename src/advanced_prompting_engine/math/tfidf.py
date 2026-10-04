@@ -15,7 +15,7 @@ def build_tfidf_matrix(documents: list[str]) -> tuple[np.ndarray, list[str]]:
     """
     tokenized = [doc.lower().split() for doc in documents]
 
-    vocab = sorted(set(word for doc in tokenized for word in doc))
+    vocab = sorted({word for doc in tokenized for word in doc})
     word_to_idx = {w: i for i, w in enumerate(vocab)}
 
     n_docs = len(documents)

@@ -22,7 +22,6 @@ calibration (0.2 / 0.55) for cross-layer consistency.
 
 from __future__ import annotations
 
-
 FOUNDATION_FACES: frozenset[str] = frozenset({"ontology", "epistemology"})
 EVALUATIVE_FACES: frozenset[str] = frozenset({"axiology", "ethics", "teleology"})
 
@@ -62,21 +61,23 @@ def compute_precedence_flags(coordinate: dict) -> list[dict]:
     for eval_face in sorted(EVALUATIVE_FACES):
         ev_w = weights.get(eval_face, 0.0)
         if ev_w >= HIGH_THRESHOLD and onto_w < LOW_THRESHOLD and epis_w < LOW_THRESHOLD:
-            flags.append({
-                "type": "foundation_missing",
-                "face": eval_face,
-                "activation": round(ev_w, 3),
-                "foundations": {
-                    "ontology": round(onto_w, 3),
-                    "epistemology": round(epis_w, 3),
-                },
-                "message": (
-                    f"{eval_face} dominates ({ev_w:.2f}) while both foundation "
-                    f"faces are near the floor (ontology {onto_w:.2f}, "
-                    f"epistemology {epis_w:.2f}). Evaluative stance without "
-                    f"foundational commitments reads as incoherent."
-                ),
-            })
+            flags.append(
+                {
+                    "type": "foundation_missing",
+                    "face": eval_face,
+                    "activation": round(ev_w, 3),
+                    "foundations": {
+                        "ontology": round(onto_w, 3),
+                        "epistemology": round(epis_w, 3),
+                    },
+                    "message": (
+                        f"{eval_face} dominates ({ev_w:.2f}) while both foundation "
+                        f"faces are near the floor (ontology {onto_w:.2f}, "
+                        f"epistemology {epis_w:.2f}). Evaluative stance without "
+                        f"foundational commitments reads as incoherent."
+                    ),
+                }
+            )
 
     # Check 2: triad_cascade — downstream face dominates while upstream is at floor
     # Grounding order: teleology -> ethics -> axiology
@@ -85,52 +86,58 @@ def compute_precedence_flags(coordinate: dict) -> list[dict]:
     axi_w = weights.get("axiology", 0.0)
 
     if axi_w >= HIGH_THRESHOLD and tel_w < LOW_THRESHOLD:
-        flags.append({
-            "type": "triad_cascade",
-            "dominant": "axiology",
-            "missing_upstream": "teleology",
-            "activations": {
-                "teleology": round(tel_w, 3),
-                "ethics": round(eth_w, 3),
-                "axiology": round(axi_w, 3),
-            },
-            "message": (
-                f"axiology dominates ({axi_w:.2f}) while teleology is near "
-                f"floor ({tel_w:.2f}). Worth-framing without purpose-grounding "
-                f"is classically ungrounded (teleology → ethics → axiology)."
-            ),
-        })
+        flags.append(
+            {
+                "type": "triad_cascade",
+                "dominant": "axiology",
+                "missing_upstream": "teleology",
+                "activations": {
+                    "teleology": round(tel_w, 3),
+                    "ethics": round(eth_w, 3),
+                    "axiology": round(axi_w, 3),
+                },
+                "message": (
+                    f"axiology dominates ({axi_w:.2f}) while teleology is near "
+                    f"floor ({tel_w:.2f}). Worth-framing without purpose-grounding "
+                    f"is classically ungrounded (teleology → ethics → axiology)."
+                ),
+            }
+        )
     if eth_w >= HIGH_THRESHOLD and tel_w < LOW_THRESHOLD:
-        flags.append({
-            "type": "triad_cascade",
-            "dominant": "ethics",
-            "missing_upstream": "teleology",
-            "activations": {
-                "teleology": round(tel_w, 3),
-                "ethics": round(eth_w, 3),
-                "axiology": round(axi_w, 3),
-            },
-            "message": (
-                f"ethics dominates ({eth_w:.2f}) while teleology is near "
-                f"floor ({tel_w:.2f}). Duty-framing without purpose-grounding "
-                f"is classically ungrounded (teleology → ethics → axiology)."
-            ),
-        })
+        flags.append(
+            {
+                "type": "triad_cascade",
+                "dominant": "ethics",
+                "missing_upstream": "teleology",
+                "activations": {
+                    "teleology": round(tel_w, 3),
+                    "ethics": round(eth_w, 3),
+                    "axiology": round(axi_w, 3),
+                },
+                "message": (
+                    f"ethics dominates ({eth_w:.2f}) while teleology is near "
+                    f"floor ({tel_w:.2f}). Duty-framing without purpose-grounding "
+                    f"is classically ungrounded (teleology → ethics → axiology)."
+                ),
+            }
+        )
     if axi_w >= HIGH_THRESHOLD and eth_w < LOW_THRESHOLD and tel_w >= LOW_THRESHOLD:
-        flags.append({
-            "type": "triad_cascade",
-            "dominant": "axiology",
-            "missing_upstream": "ethics",
-            "activations": {
-                "teleology": round(tel_w, 3),
-                "ethics": round(eth_w, 3),
-                "axiology": round(axi_w, 3),
-            },
-            "message": (
-                f"axiology dominates ({axi_w:.2f}) while ethics is near "
-                f"floor ({eth_w:.2f}). Worth without duty skips a step of "
-                f"the classical triad (teleology → ethics → axiology)."
-            ),
-        })
+        flags.append(
+            {
+                "type": "triad_cascade",
+                "dominant": "axiology",
+                "missing_upstream": "ethics",
+                "activations": {
+                    "teleology": round(tel_w, 3),
+                    "ethics": round(eth_w, 3),
+                    "axiology": round(axi_w, 3),
+                },
+                "message": (
+                    f"axiology dominates ({axi_w:.2f}) while ethics is near "
+                    f"floor ({eth_w:.2f}). Worth without duty skips a step of "
+                    f"the classical triad (teleology → ethics → axiology)."
+                ),
+            }
+        )
 
     return flags

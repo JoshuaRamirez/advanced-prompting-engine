@@ -131,7 +131,8 @@ class GraphMutationLayer:
         contradicts_canonical = contradiction is not None
 
         self._g.add_edge(
-            source_id, target_id,
+            source_id,
+            target_id,
             relation=relation_type,
             strength=strength,
             provenance="user",
@@ -140,7 +141,8 @@ class GraphMutationLayer:
 
         if relation_type in SYMMETRIC_RELATIONS:
             self._g.add_edge(
-                target_id, source_id,
+                target_id,
+                source_id,
                 relation=relation_type,
                 strength=strength,
                 provenance="user",
@@ -148,7 +150,9 @@ class GraphMutationLayer:
             )
 
         self._store.insert_user_edge(
-            source_id, target_id, relation_type,
+            source_id,
+            target_id,
+            relation_type,
             properties={"strength": strength},
             contradicts_canonical=contradicts_canonical,
         )
@@ -196,7 +200,6 @@ class GraphMutationLayer:
 
     def validate_mutation(self, proposed: dict) -> dict:
         """Dry-run validation without writing."""
-        max_coord = GRID_SIZE - 1
         op = proposed.get("operation")
         if op == "add_construct":
             node_id = f"{proposed['face']}.{proposed['x']}_{proposed['y']}"
@@ -208,6 +211,10 @@ class GraphMutationLayer:
                 proposed["source_id"], proposed["target_id"], proposed["relation_type"]
             )
             if contra:
-                return {"valid": False, "reason": "contradiction", "details": contra.to_dict()}
+                return {
+                    "valid": False,
+                    "reason": "contradiction",
+                    "details": contra.to_dict(),
+                }
             return {"valid": True}
         return {"valid": False, "reason": f"Unknown operation: {op}"}

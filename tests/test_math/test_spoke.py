@@ -53,8 +53,18 @@ class TestSpokeShape:
 class TestContributions:
     def test_proportional_contribution(self):
         spokes = {
-            "ontology": {"strength": 0.6, "consistency": 0.8, "polarity": 0.0, "gems": []},
-            "epistemology": {"strength": 0.4, "consistency": 0.7, "polarity": 0.0, "gems": []},
+            "ontology": {
+                "strength": 0.6,
+                "consistency": 0.8,
+                "polarity": 0.0,
+                "gems": [],
+            },
+            "epistemology": {
+                "strength": 0.4,
+                "consistency": 0.7,
+                "polarity": 0.0,
+                "gems": [],
+            },
         }
         compute_contributions(spokes)
         assert abs(spokes["ontology"]["contribution"] - 0.6) < 1e-6
@@ -62,15 +72,30 @@ class TestContributions:
 
     def test_equal_contribution(self):
         spokes = {
-            "ontology": {"strength": 0.5, "consistency": 0.8, "polarity": 0.0, "gems": []},
-            "epistemology": {"strength": 0.5, "consistency": 0.8, "polarity": 0.0, "gems": []},
+            "ontology": {
+                "strength": 0.5,
+                "consistency": 0.8,
+                "polarity": 0.0,
+                "gems": [],
+            },
+            "epistemology": {
+                "strength": 0.5,
+                "consistency": 0.8,
+                "polarity": 0.0,
+                "gems": [],
+            },
         }
         compute_contributions(spokes)
         assert abs(spokes["ontology"]["contribution"] - 0.5) < 1e-6
 
     def test_zero_strength(self):
         spokes = {
-            "ontology": {"strength": 0.0, "consistency": 1.0, "polarity": 0.0, "gems": []},
+            "ontology": {
+                "strength": 0.0,
+                "consistency": 1.0,
+                "polarity": 0.0,
+                "gems": [],
+            },
         }
         compute_contributions(spokes)
         assert spokes["ontology"]["contribution"] == 0.0
@@ -120,7 +145,8 @@ class TestCentralGem:
         cg = compute_central_gem(spokes)
         assert cg["coherence"] > 0.3
         assert cg["classification"] in (
-            "highly_coherent", "moderately_coherent",
+            "highly_coherent",
+            "moderately_coherent",
         )
 
     def test_identical_spokes_incoherent(self):

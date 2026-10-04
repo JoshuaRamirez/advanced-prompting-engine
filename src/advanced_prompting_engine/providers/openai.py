@@ -10,6 +10,7 @@ import json
 import logging
 import urllib.error
 import urllib.request
+
 import numpy as np
 
 from advanced_prompting_engine.providers.base import BaseEmbeddingProvider

@@ -1,7 +1,5 @@
 """Tests for multi-pass orchestration — stress_test, triangulate, deepen (v2 12-face system)."""
 
-import copy
-
 import networkx as nx
 import pytest
 
@@ -9,8 +7,16 @@ from advanced_prompting_engine.cache.embedding import EmbeddingCache
 from advanced_prompting_engine.cache.tfidf import TfidfCache
 from advanced_prompting_engine.graph.canonical import build_canonical_graph
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.graph.schema import ALL_FACES, GRID_SIZE, SYMMETRIC_RELATIONS
-from advanced_prompting_engine.orchestrator.multi_pass import deepen, stress_test, triangulate
+from advanced_prompting_engine.graph.schema import (
+    ALL_FACES,
+    GRID_SIZE,
+    SYMMETRIC_RELATIONS,
+)
+from advanced_prompting_engine.orchestrator.multi_pass import (
+    deepen,
+    stress_test,
+    triangulate,
+)
 from advanced_prompting_engine.pipeline.runner import PipelineRunner
 
 
@@ -24,11 +30,18 @@ def engine():
         G.add_edge(e["source_id"], e["target_id"], **e)
         if e.get("relation") in SYMMETRIC_RELATIONS:
             rev = {k: v for k, v in e.items() if k not in ("source_id", "target_id")}
-            G.add_edge(e["target_id"], e["source_id"],
-                       source_id=e["target_id"], target_id=e["source_id"], **rev)
+            G.add_edge(
+                e["target_id"],
+                e["source_id"],
+                source_id=e["target_id"],
+                target_id=e["source_id"],
+                **rev,
+            )
     query = GraphQueryLayer(G)
-    emb = EmbeddingCache(); emb.initialize(G)
-    tfidf = TfidfCache(); tfidf.initialize(G)
+    emb = EmbeddingCache()
+    emb.initialize(G)
+    tfidf = TfidfCache()
+    tfidf.initialize(G)
     pipeline = PipelineRunner(G, query, emb, tfidf)
     return G, pipeline, tfidf
 

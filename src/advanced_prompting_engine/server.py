@@ -17,14 +17,24 @@ logger = logging.getLogger(__name__)
 
 from advanced_prompting_engine.cache.embedding import EmbeddingCache
 from advanced_prompting_engine.cache.tfidf import TfidfCache
-from advanced_prompting_engine.graph.canonical import CANONICAL_VERSION, build_canonical_graph
+from advanced_prompting_engine.graph.canonical import (
+    CANONICAL_VERSION,
+    build_canonical_graph,
+)
 from advanced_prompting_engine.graph.mutation import GraphMutationLayer
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.graph.schema import ALL_FACES, CUBE_PAIRS, FACE_DEFINITIONS, FACE_PHASES, GRID_SIZE, SYMMETRIC_RELATIONS
+from advanced_prompting_engine.graph.schema import (
+    ALL_FACES,
+    FACE_DEFINITIONS,
+    FACE_PHASES,
+    GRID_SIZE,
+    SYMMETRIC_RELATIONS,
+)
 from advanced_prompting_engine.graph.store import SqliteStore
 from advanced_prompting_engine.pipeline.runner import PipelineRunner
-from advanced_prompting_engine.pipeline.construction_bridge import CUBE_PAIR_CONCERNS
-from advanced_prompting_engine.tools.create_prompt_basis import handle_create_prompt_basis
+from advanced_prompting_engine.tools.create_prompt_basis import (
+    handle_create_prompt_basis,
+)
 from advanced_prompting_engine.tools.explore_space import handle_explore_space
 from advanced_prompting_engine.tools.extend_schema import handle_extend_schema
 from advanced_prompting_engine.tools.interpret_basis import handle_interpret_basis
@@ -40,8 +50,11 @@ def create_server(db_path: str | None = None) -> FastMCP:
 
     # Check for version mismatch — stale DB from older version
     if not store.needs_initialization() and store.check_migration_needed(CANONICAL_VERSION):
-        logger.info("Version mismatch (DB: %s, code: %s) — re-initializing...",
-                     store.get_current_version(), CANONICAL_VERSION)
+        logger.info(
+            "Version mismatch (DB: %s, code: %s) — re-initializing...",
+            store.get_current_version(),
+            CANONICAL_VERSION,
+        )
         nodes, edges = build_canonical_graph()
         orphans = store.migrate(nodes, edges, CANONICAL_VERSION)
         if orphans:
@@ -62,16 +75,26 @@ def create_server(db_path: str | None = None) -> FastMCP:
         G.add_edge(e["source_id"], e["target_id"], **e)
         if e.get("relation") in SYMMETRIC_RELATIONS:
             rev = {k: v for k, v in e.items() if k not in ("source_id", "target_id")}
-            G.add_edge(e["target_id"], e["source_id"],
-                       source_id=e["target_id"], target_id=e["source_id"], **rev)
+            G.add_edge(
+                e["target_id"],
+                e["source_id"],
+                source_id=e["target_id"],
+                target_id=e["source_id"],
+                **rev,
+            )
     for n in store.load_user_nodes():
         G.add_node(n["id"], **n)
     for e in store.load_user_edges():
         G.add_edge(e["source_id"], e["target_id"], **e)
         if e.get("relation") in SYMMETRIC_RELATIONS:
             rev = {k: v for k, v in e.items() if k not in ("source_id", "target_id")}
-            G.add_edge(e["target_id"], e["source_id"],
-                       source_id=e["target_id"], target_id=e["source_id"], **rev)
+            G.add_edge(
+                e["target_id"],
+                e["source_id"],
+                source_id=e["target_id"],
+                target_id=e["source_id"],
+                **rev,
+            )
 
     logger.info("Graph loaded: %d nodes, %d edges", len(G.nodes()), len(G.edges()))
 
@@ -137,8 +160,11 @@ def create_server(db_path: str | None = None) -> FastMCP:
                 coord_dict = coordinate
 
         result = handle_create_prompt_basis(
-            pipeline, intent=intent, coordinate=coord_dict,
-            compact=compact, focused=focused,
+            pipeline,
+            intent=intent,
+            coordinate=coord_dict,
+            compact=compact,
+            focused=focused,
         )
         return json.dumps(result, default=_json_default)
 
@@ -160,16 +186,27 @@ def create_server(db_path: str | None = None) -> FastMCP:
         """Explore the philosophical manifold. Operations: list_faces, list_constructs,
         get_construct, get_neighborhood, find_path, get_spoke, stress_test, triangulate."""
         kwargs = {
-            "face": face, "x": x, "y": y,
-            "target_face": target_face, "target_x": target_x, "target_y": target_y,
-            "classification": classification, "provenance": provenance,
+            "face": face,
+            "x": x,
+            "y": y,
+            "target_face": target_face,
+            "target_x": target_x,
+            "target_y": target_y,
+            "classification": classification,
+            "provenance": provenance,
         }
         if coordinate:
-            kwargs["coordinate"] = json.loads(coordinate) if isinstance(coordinate, str) else coordinate
+            kwargs["coordinate"] = (
+                json.loads(coordinate) if isinstance(coordinate, str) else coordinate
+            )
         if coordinate_a:
-            kwargs["coordinate_a"] = json.loads(coordinate_a) if isinstance(coordinate_a, str) else coordinate_a
+            kwargs["coordinate_a"] = (
+                json.loads(coordinate_a) if isinstance(coordinate_a, str) else coordinate_a
+            )
         if coordinate_b:
-            kwargs["coordinate_b"] = json.loads(coordinate_b) if isinstance(coordinate_b, str) else coordinate_b
+            kwargs["coordinate_b"] = (
+                json.loads(coordinate_b) if isinstance(coordinate_b, str) else coordinate_b
+            )
 
         result = handle_explore_space(query_layer, pipeline, operation, **kwargs)
         return json.dumps(result, default=_json_default)
@@ -193,12 +230,16 @@ def create_server(db_path: str | None = None) -> FastMCP:
 
         Operations: add_construct, add_relation."""
         kwargs = {
-            "face": face, "x": x, "y": y,
+            "face": face,
+            "x": x,
+            "y": y,
             "question": question,
             "tags": (json.loads(tags) if isinstance(tags, str) else tags) if tags else None,
             "description": description,
-            "source_id": source_id, "target_id": target_id,
-            "relation_type": relation_type, "strength": strength,
+            "source_id": source_id,
+            "target_id": target_id,
+            "relation_type": relation_type,
+            "strength": strength,
             "override_reason": override_reason,
         }
         result = handle_extend_schema(mutation_layer, operation, **kwargs)
@@ -240,36 +281,41 @@ def create_server(db_path: str | None = None) -> FastMCP:
         faces = []
         for i, face in enumerate(ALL_FACES):
             defn = FACE_DEFINITIONS[face]
-            faces.append({
-                "id": face,
-                "core_question": defn["core_question"],
-                "construction_template": defn["construction_template"],
-                "x_axis": defn["x_axis_name"],
-                "y_axis": defn["y_axis_name"],
-                "phase": FACE_PHASES.get(face, "unknown"),
-                "causal_order": i,
-                "action_guidance": ACTION_GUIDANCE[face],
-            })
+            faces.append(
+                {
+                    "id": face,
+                    "core_question": defn["core_question"],
+                    "construction_template": defn["construction_template"],
+                    "x_axis": defn["x_axis_name"],
+                    "y_axis": defn["y_axis_name"],
+                    "phase": FACE_PHASES.get(face, "unknown"),
+                    "causal_order": i,
+                    "action_guidance": ACTION_GUIDANCE[face],
+                }
+            )
         return json.dumps({"faces": faces})
 
     @mcp.resource("ape://schema_manifest")
     def schema_manifest() -> str:
         """Current state of the graph — node/edge counts by type."""
         from collections import Counter
+
         node_types = Counter(G.nodes[n].get("type", "unknown") for n in G.nodes())
         edge_types = Counter(G.edges[u, v].get("relation", "unknown") for u, v in G.edges())
-        return json.dumps({
-            "total_nodes": len(G.nodes()),
-            "total_edges": len(G.edges()),
-            "node_types": dict(node_types),
-            "edge_types": dict(edge_types),
-        })
+        return json.dumps(
+            {
+                "total_nodes": len(G.nodes()),
+                "total_edges": len(G.edges()),
+                "node_types": dict(node_types),
+                "edge_types": dict(edge_types),
+            }
+        )
 
     @mcp.resource("ape://coordinate_schema")
     def coordinate_schema() -> str:
         """Schema for a valid coordinate object."""
         schema = {
-            "description": f"A coordinate positions the client in the 12-axis philosophical manifold.",
+            "description": "A coordinate positions the client in the 12-axis philosophical manifold.",
             "format": f"Each face has {{x: int (0-{max_coord}), y: int (0-{max_coord}), weight: float (0-1)}}",
             "faces": {
                 face: {
@@ -284,54 +330,56 @@ def create_server(db_path: str | None = None) -> FastMCP:
     @mcp.resource("ape://examples")
     def examples() -> str:
         """Example intents with interpretations to demonstrate engine usage."""
-        return json.dumps({
-            "examples": [
-                {
-                    "intent": "Design an ethical framework for autonomous vehicle decision-making",
-                    "interpretation": (
-                        "Strongly activates epistemology (truth verification), "
-                        "ontology (what entities exist), and praxeology (action structure). "
-                        "Ethics present but not dominant. Methodology is a gap "
-                        "\u2014 the intent doesn't address what systematic process to follow."
-                    ),
-                    "dominant_faces": ["epistemology", "ontology", "praxeology"],
-                    "gaps": ["methodology", "aesthetics"],
-                },
-                {
-                    "intent": "Write a poem about the nature of consciousness",
-                    "interpretation": (
-                        "Strongly activates phenomenology (subjective experience), "
-                        "ontology (what exists), and aesthetics (beauty/form). "
-                        "Methodology and praxeology are gaps \u2014 the intent is about "
-                        "understanding and expressing, not about systematic process or action."
-                    ),
-                    "dominant_faces": ["phenomenology", "ontology", "aesthetics"],
-                    "gaps": ["methodology", "praxeology"],
-                },
-                {
-                    "intent": "Build a systematic method for evaluating scientific claims",
-                    "interpretation": (
-                        "Strongly activates epistemology (truth verification), "
-                        "methodology (systematic process), and axiology (evaluation criteria). "
-                        "Ethics and aesthetics are gaps \u2014 the intent focuses on "
-                        "knowledge and process, not moral obligation or form."
-                    ),
-                    "dominant_faces": ["epistemology", "methodology", "axiology"],
-                    "gaps": ["ethics", "aesthetics"],
-                },
-                {
-                    "intent": "Interpret the meaning of an ambiguous legal contract",
-                    "interpretation": (
-                        "Strongly activates hermeneutics (interpretation frameworks), "
-                        "semiotics (how meaning is encoded), and epistemology (truth verification). "
-                        "Aesthetics and teleology are gaps \u2014 the intent is about "
-                        "decoding meaning, not about beauty or ultimate purpose."
-                    ),
-                    "dominant_faces": ["hermeneutics", "semiotics", "epistemology"],
-                    "gaps": ["aesthetics", "teleology"],
-                },
-            ]
-        })
+        return json.dumps(
+            {
+                "examples": [
+                    {
+                        "intent": "Design an ethical framework for autonomous vehicle decision-making",
+                        "interpretation": (
+                            "Strongly activates epistemology (truth verification), "
+                            "ontology (what entities exist), and praxeology (action structure). "
+                            "Ethics present but not dominant. Methodology is a gap "
+                            "\u2014 the intent doesn't address what systematic process to follow."
+                        ),
+                        "dominant_faces": ["epistemology", "ontology", "praxeology"],
+                        "gaps": ["methodology", "aesthetics"],
+                    },
+                    {
+                        "intent": "Write a poem about the nature of consciousness",
+                        "interpretation": (
+                            "Strongly activates phenomenology (subjective experience), "
+                            "ontology (what exists), and aesthetics (beauty/form). "
+                            "Methodology and praxeology are gaps \u2014 the intent is about "
+                            "understanding and expressing, not about systematic process or action."
+                        ),
+                        "dominant_faces": ["phenomenology", "ontology", "aesthetics"],
+                        "gaps": ["methodology", "praxeology"],
+                    },
+                    {
+                        "intent": "Build a systematic method for evaluating scientific claims",
+                        "interpretation": (
+                            "Strongly activates epistemology (truth verification), "
+                            "methodology (systematic process), and axiology (evaluation criteria). "
+                            "Ethics and aesthetics are gaps \u2014 the intent focuses on "
+                            "knowledge and process, not moral obligation or form."
+                        ),
+                        "dominant_faces": ["epistemology", "methodology", "axiology"],
+                        "gaps": ["ethics", "aesthetics"],
+                    },
+                    {
+                        "intent": "Interpret the meaning of an ambiguous legal contract",
+                        "interpretation": (
+                            "Strongly activates hermeneutics (interpretation frameworks), "
+                            "semiotics (how meaning is encoded), and epistemology (truth verification). "
+                            "Aesthetics and teleology are gaps \u2014 the intent is about "
+                            "decoding meaning, not about beauty or ultimate purpose."
+                        ),
+                        "dominant_faces": ["hermeneutics", "semiotics", "epistemology"],
+                        "gaps": ["aesthetics", "teleology"],
+                    },
+                ]
+            }
+        )
 
     # --- Prompts ---
 
@@ -411,6 +459,7 @@ def create_server(db_path: str | None = None) -> FastMCP:
 def _json_default(obj):
     """Handle numpy arrays and other non-serializable types."""
     import numpy as np
+
     if isinstance(obj, np.ndarray):
         return obj.tolist()
     if isinstance(obj, (np.floating, np.integer)):

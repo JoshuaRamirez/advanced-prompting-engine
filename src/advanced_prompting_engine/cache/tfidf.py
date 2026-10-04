@@ -33,16 +33,11 @@ class TfidfCache:
         self._content_hash: str = ""
 
     def initialize(self, G: nx.Graph):
-        constructs = [
-            (n, G.nodes[n])
-            for n in G.nodes()
-            if G.nodes[n].get("type") == "construct"
-        ]
+        constructs = [(n, G.nodes[n]) for n in G.nodes() if G.nodes[n].get("type") == "construct"]
 
         # Global matrix
         documents = [
-            f"{data.get('question', '')} {' '.join(data.get('tags', []))}"
-            for _, data in constructs
+            f"{data.get('question', '')} {' '.join(data.get('tags', []))}" for _, data in constructs
         ]
         self._doc_ids = [node_id for node_id, _ in constructs]
         self._matrix, self._vocab = build_tfidf_matrix(documents)

@@ -1,7 +1,6 @@
 """Tests for the CloudSemanticBridge mathematical projections."""
 
 import numpy as np
-import pytest
 
 from advanced_prompting_engine.graph.schema import ALL_FACES
 from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge

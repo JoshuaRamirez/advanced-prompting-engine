@@ -6,6 +6,7 @@ Authoritative source: ADR-015 (Pluggable Cloud Vector Embeddings).
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+
 import numpy as np
 
 

@@ -6,10 +6,8 @@ Every other module imports from here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
-from typing import Any
-
 
 # ---------------------------------------------------------------------------
 # Grid constant (CONSTRUCT-v2.md §5.1: each face is a 12 × 12 grid)
@@ -43,9 +41,15 @@ GENERATES = "GENERATES"
 RESOLVES = "RESOLVES"
 
 # Symmetric relations — stored as edges in both directions in NetworkX
-SYMMETRIC_RELATIONS = frozenset({
-    COMPATIBLE_WITH, TENSIONS_WITH, EXCLUDES, GENERATES, SPECTRUM_OPPOSITION,
-})
+SYMMETRIC_RELATIONS = frozenset(
+    {
+        COMPATIBLE_WITH,
+        TENSIONS_WITH,
+        EXCLUDES,
+        GENERATES,
+        SPECTRUM_OPPOSITION,
+    }
+)
 
 # Edge weights for graph distance computation
 EDGE_WEIGHTS: dict[str, float] = {
@@ -77,6 +81,7 @@ CONTRADICTION_MAP: dict[str, list[str]] = {
 # ---------------------------------------------------------------------------
 # Nexus tier classification (CONSTRUCT-v2.md §4.4)
 # ---------------------------------------------------------------------------
+
 
 class NexusTier(Enum):
     """Geometric relationship between two faces in the cube model.
@@ -337,6 +342,7 @@ DOMAIN_REPLACEMENTS: dict[str, str] = {
 # ---------------------------------------------------------------------------
 # Pipeline state (CONSTRUCT-v2.md — 8-stage forward pass)
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class PipelineState:

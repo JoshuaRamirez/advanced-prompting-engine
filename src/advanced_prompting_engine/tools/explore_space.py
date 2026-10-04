@@ -16,8 +16,8 @@ if TYPE_CHECKING:
 
 
 def handle_explore_space(
-    query_layer: "GraphQueryLayer",
-    pipeline: "PipelineRunner",
+    query_layer: GraphQueryLayer,
+    pipeline: PipelineRunner,
     operation: str,
     **kwargs,
 ) -> dict:
@@ -50,20 +50,33 @@ def _list_faces(query_layer, pipeline, **kwargs):
     return {"status": "success", "faces": faces}
 
 
-def _list_constructs(query_layer, pipeline, face=None,
-                     branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-                     classification=None, provenance="merged", **kwargs):
+def _list_constructs(
+    query_layer,
+    pipeline,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    classification=None,
+    provenance="merged",
+    **kwargs,
+):
     f = face or branch  # accept either name
     if not f:
         return {"status": "error", "message": "face is required"}
-    constructs = query_layer.list_constructs(f, provenance=provenance,
-                                              classification=classification)
+    constructs = query_layer.list_constructs(
+        f, provenance=provenance, classification=classification
+    )
     return {"status": "success", "count": len(constructs), "constructs": constructs}
 
 
-def _get_construct(query_layer, pipeline, face=None,
-                   branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-                   x=None, y=None, **kwargs):
+def _get_construct(
+    query_layer,
+    pipeline,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    x=None,
+    y=None,
+    **kwargs,
+):
     f = face or branch
     if not f or x is None or y is None:
         return {"status": "error", "message": "face, x, and y are required"}
@@ -73,9 +86,15 @@ def _get_construct(query_layer, pipeline, face=None,
     return {"status": "success", "construct": c}
 
 
-def _get_neighborhood(query_layer, pipeline, face=None,
-                      branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-                      x=None, y=None, **kwargs):
+def _get_neighborhood(
+    query_layer,
+    pipeline,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    x=None,
+    y=None,
+    **kwargs,
+):
     f = face or branch
     if not f or x is None or y is None:
         return {"status": "error", "message": "face, x, and y are required"}
@@ -90,12 +109,19 @@ def _get_neighborhood(query_layer, pipeline, face=None,
     }
 
 
-def _find_path(query_layer, pipeline, face=None,
-               branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-               x=None, y=None,
-               target_face=None,
-               target_branch=None,  # Deprecated: use 'target_face' instead (v1 backward compat)
-               target_x=None, target_y=None, **kwargs):
+def _find_path(
+    query_layer,
+    pipeline,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    x=None,
+    y=None,
+    target_face=None,
+    target_branch=None,  # Deprecated: use 'target_face' instead (v1 backward compat)
+    target_x=None,
+    target_y=None,
+    **kwargs,
+):
     src = face or branch
     tgt = target_face or target_branch
     if not all([src, tgt]) or any(v is None for v in [x, y, target_x, target_y]):
@@ -106,9 +132,13 @@ def _find_path(query_layer, pipeline, face=None,
     return {"status": "success", "path": path}
 
 
-def _get_spoke(query_layer, pipeline, face=None,
-               branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-               **kwargs):
+def _get_spoke(
+    query_layer,
+    pipeline,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    **kwargs,
+):
     f = face or branch
     if not f:
         return {"status": "error", "message": "face is required"}

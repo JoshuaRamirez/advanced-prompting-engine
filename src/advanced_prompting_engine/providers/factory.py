@@ -16,7 +16,9 @@ from advanced_prompting_engine.providers.openai import OpenAIEmbeddingProvider
 logger = logging.getLogger(__name__)
 
 
-def get_embedding_provider(config: EmbeddingConfig | None = None) -> BaseEmbeddingProvider:
+def get_embedding_provider(
+    config: EmbeddingConfig | None = None,
+) -> BaseEmbeddingProvider:
     """Instantiate and return the configured embedding provider.
 
     Defaults to LocalEmbeddingProvider if unconfigured, if provider is 'local',
@@ -33,10 +35,16 @@ def get_embedding_provider(config: EmbeddingConfig | None = None) -> BaseEmbeddi
             timeout=config.timeout,
         )
         if provider.is_available():
-            logger.info("Initialized OpenAI embedding provider (%s, %dd)", config.openai_model, config.openai_dimensions)
+            logger.info(
+                "Initialized OpenAI embedding provider (%s, %dd)",
+                config.openai_model,
+                config.openai_dimensions,
+            )
             return provider
         else:
-            logger.warning("OpenAI embedding requested but API key is missing — falling back to local provider")
+            logger.warning(
+                "OpenAI embedding requested but API key is missing — falling back to local provider"
+            )
             return LocalEmbeddingProvider()
 
     elif config.provider == "gemini":
@@ -47,10 +55,16 @@ def get_embedding_provider(config: EmbeddingConfig | None = None) -> BaseEmbeddi
             timeout=config.timeout,
         )
         if provider.is_available():
-            logger.info("Initialized Gemini embedding provider (%s, %dd)", config.gemini_model, config.gemini_dimensions)
+            logger.info(
+                "Initialized Gemini embedding provider (%s, %dd)",
+                config.gemini_model,
+                config.gemini_dimensions,
+            )
             return provider
         else:
-            logger.warning("Gemini embedding requested but API key is missing — falling back to local provider")
+            logger.warning(
+                "Gemini embedding requested but API key is missing — falling back to local provider"
+            )
             return LocalEmbeddingProvider()
 
     return LocalEmbeddingProvider()

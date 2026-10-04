@@ -10,8 +10,6 @@ from __future__ import annotations
 import networkx as nx
 
 from advanced_prompting_engine.graph.schema import (
-    GRID_SIZE,
-    NEXUS_SOURCE,
     SPECTRUM_OPPOSITION,
 )
 
@@ -105,7 +103,8 @@ class GraphQueryLayer:
     def get_edge_constructs(self, face: str) -> list[dict]:
         """All 44 edge-classified constructs for a face (12x12 grid)."""
         return [
-            c for c in self.list_constructs(face)
+            c
+            for c in self.list_constructs(face)
             if c.get("classification") in ("corner", "midpoint", "edge")
         ]
 
@@ -134,6 +133,7 @@ class GraphQueryLayer:
     def get_paired_face(self, face: str) -> str | None:
         """Return the complementary counterpart for a face, or None."""
         from advanced_prompting_engine.graph.schema import CUBE_PAIRS
+
         for a, b in CUBE_PAIRS:
             if face == a:
                 return b

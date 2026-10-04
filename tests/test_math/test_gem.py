@@ -1,6 +1,6 @@
 """Tests for v2 gem magnitude computation — potency-weighted activation."""
 
-from advanced_prompting_engine.graph.schema import GRID_SIZE, NexusTier
+from advanced_prompting_engine.graph.schema import NexusTier
 from advanced_prompting_engine.math.gem import TIER_GEM_MODIFIERS, compute_gem
 
 
@@ -113,5 +113,7 @@ class TestGemTypeClassification:
             "ontology": [{"id": "ontology.0_0", "x": 0, "y": 0, "potency": 1.0}],
             "praxeology": [{"id": "praxeology.4_3", "x": 4, "y": 3, "potency": 1.0}],
         }
-        gem_paired_close = compute_gem("ontology", "praxeology", active_close, NexusTier.PAIRED.value)
+        gem_paired_close = compute_gem(
+            "ontology", "praxeology", active_close, NexusTier.PAIRED.value
+        )
         assert gem_paired_close["type"] == "harmonious"

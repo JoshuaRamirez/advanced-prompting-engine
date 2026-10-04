@@ -17,8 +17,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from advanced_prompting_engine.math.semantic import GeometricBridge
-from advanced_prompting_engine.graph.schema import ALL_FACES
-
 
 # ---------------------------------------------------------------------------
 # 8 benchmark texts with expected top faces
@@ -143,10 +141,14 @@ def run_benchmark() -> int:
     # Report vector source if available
     vocab_path = (
         Path(__file__).resolve().parent.parent
-        / "src" / "advanced_prompting_engine" / "data" / "semantic_vocab.json"
+        / "src"
+        / "advanced_prompting_engine"
+        / "data"
+        / "semantic_vocab.json"
     )
     try:
         import json
+
         with open(vocab_path) as f:
             vocab_data = json.load(f)
         vector_source = vocab_data.get("vector_source", "unknown")
@@ -156,9 +158,9 @@ def run_benchmark() -> int:
 
     total_score = 0
     total_expected = 0
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print("8-Text Literary Benchmark")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
 
     for entry in BENCHMARK_TEXTS:
         name = entry["name"]
@@ -198,9 +200,9 @@ def run_benchmark() -> int:
         else:
             print("  ALL HIT")
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"TOTAL SCORE: {total_score}/{total_expected}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     return total_score
 
 

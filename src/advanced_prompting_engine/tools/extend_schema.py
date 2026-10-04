@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 def handle_extend_schema(
-    mutation_layer: "GraphMutationLayer",
+    mutation_layer: GraphMutationLayer,
     operation: str,
     **kwargs,
 ) -> dict:
@@ -28,10 +28,17 @@ def handle_extend_schema(
         return {"status": "error", "message": f"Unknown operation: {operation}"}
 
 
-def _add_construct(mutation_layer, face=None,
-                   branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
-                   x=None, y=None,
-                   question=None, tags=None, description=None, **kwargs):
+def _add_construct(
+    mutation_layer,
+    face=None,
+    branch=None,  # Deprecated: use 'face' instead (v1 backward compat)
+    x=None,
+    y=None,
+    question=None,
+    tags=None,
+    description=None,
+    **kwargs,
+):
     f = face or branch  # accept either name
     if not all([f, question]) or x is None or y is None:
         return {"status": "error", "message": "face, x, y, and question are required"}
@@ -49,10 +56,20 @@ def _add_construct(mutation_layer, face=None,
         return {"status": "error", "message": str(e)}
 
 
-def _add_relation(mutation_layer, source_id=None, target_id=None,
-                  relation_type=None, strength=0.5, override_reason=None, **kwargs):
+def _add_relation(
+    mutation_layer,
+    source_id=None,
+    target_id=None,
+    relation_type=None,
+    strength=0.5,
+    override_reason=None,
+    **kwargs,
+):
     if not all([source_id, target_id, relation_type]):
-        return {"status": "error", "message": "source_id, target_id, and relation_type are required"}
+        return {
+            "status": "error",
+            "message": "source_id, target_id, and relation_type are required",
+        }
     try:
         result = mutation_layer.add_relation(
             source_id=source_id,

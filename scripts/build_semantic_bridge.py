@@ -37,14 +37,13 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from advanced_prompting_engine.graph.canonical import BASE_QUESTIONS
 from advanced_prompting_engine.graph.schema import (
     ALL_FACES,
-    CUBE_PAIRS,
     DOMAIN_REPLACEMENTS,
     FACE_DEFINITIONS,
     FACE_PHASES,
 )
-from advanced_prompting_engine.graph.canonical import BASE_QUESTIONS
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -65,65 +64,370 @@ VOCAB_PATH = OUTPUT_DIR / "semantic_vocab.json"
 
 POLE_SYNONYMS: dict[str, list[str]] = {
     # Ontology
-    "particular": ["specific", "individual", "concrete", "singular", "instance", "token", "discrete"],
-    "universal": ["general", "abstract", "comprehensive", "global", "total", "category", "class"],
-    "static": ["fixed", "stable", "stationary", "unchanging", "permanent", "constant", "settled"],
-    "dynamic": ["changing", "moving", "fluid", "evolving", "active", "adaptive", "shifting"],
+    "particular": [
+        "specific",
+        "individual",
+        "concrete",
+        "singular",
+        "instance",
+        "token",
+        "discrete",
+    ],
+    "universal": [
+        "general",
+        "abstract",
+        "comprehensive",
+        "global",
+        "total",
+        "category",
+        "class",
+    ],
+    "static": [
+        "fixed",
+        "stable",
+        "stationary",
+        "unchanging",
+        "permanent",
+        "constant",
+        "settled",
+    ],
+    "dynamic": [
+        "changing",
+        "moving",
+        "fluid",
+        "evolving",
+        "active",
+        "adaptive",
+        "shifting",
+    ],
     # Epistemology
-    "empirical": ["observed", "experimental", "measured", "evidence", "data", "tested", "factual"],
-    "rational": ["logical", "reasoned", "deductive", "theoretical", "argued", "formal", "analytical"],
-    "certain": ["definite", "assured", "confident", "established", "proven", "absolute", "verified"],
-    "provisional": ["tentative", "temporary", "conditional", "preliminary", "revisable", "uncertain"],
+    "empirical": [
+        "observed",
+        "experimental",
+        "measured",
+        "evidence",
+        "data",
+        "tested",
+        "factual",
+    ],
+    "rational": [
+        "logical",
+        "reasoned",
+        "deductive",
+        "theoretical",
+        "argued",
+        "formal",
+        "analytical",
+    ],
+    "certain": [
+        "definite",
+        "assured",
+        "confident",
+        "established",
+        "proven",
+        "absolute",
+        "verified",
+    ],
+    "provisional": [
+        "tentative",
+        "temporary",
+        "conditional",
+        "preliminary",
+        "revisable",
+        "uncertain",
+    ],
     # Axiology
-    "absolute": ["unconditional", "invariant", "inherent", "intrinsic", "categorical", "non-negotiable"],
-    "relative": ["conditional", "comparative", "dependent", "variable", "proportional", "graduated"],
-    "quantitative": ["measurable", "numerical", "counted", "metric", "scored", "statistical"],
-    "qualitative": ["descriptive", "interpretive", "narrative", "textured", "nuanced", "holistic"],
+    "absolute": [
+        "unconditional",
+        "invariant",
+        "inherent",
+        "intrinsic",
+        "categorical",
+        "non-negotiable",
+    ],
+    "relative": [
+        "conditional",
+        "comparative",
+        "dependent",
+        "variable",
+        "proportional",
+        "graduated",
+    ],
+    "quantitative": [
+        "measurable",
+        "numerical",
+        "counted",
+        "metric",
+        "scored",
+        "statistical",
+    ],
+    "qualitative": [
+        "descriptive",
+        "interpretive",
+        "narrative",
+        "textured",
+        "nuanced",
+        "holistic",
+    ],
     # Teleology
     "immediate": ["proximate", "near", "tactical", "urgent", "pressing", "momentary"],
     "ultimate": ["destiny", "culmination", "telos", "paramount", "supreme", "terminal"],
-    "intentional": ["deliberate", "purposeful", "willed", "motivated", "purposive", "teleological"],
-    "emergent": ["spontaneous", "arising", "unplanned", "organic", "serendipitous", "unexpected"],
+    "intentional": [
+        "deliberate",
+        "purposeful",
+        "willed",
+        "motivated",
+        "purposive",
+        "teleological",
+    ],
+    "emergent": [
+        "spontaneous",
+        "arising",
+        "unplanned",
+        "organic",
+        "serendipitous",
+        "unexpected",
+    ],
     # Phenomenology
-    "objective": ["external", "observable", "measurable", "public", "factual", "verifiable"],
-    "subjective": ["internal", "personal", "felt", "experienced", "private", "perceived", "lived"],
-    "surface": ["apparent", "visible", "shallow", "exterior", "obvious", "manifest", "overt"],
-    "deep": ["hidden", "underlying", "profound", "interior", "latent", "buried", "unconscious"],
+    "objective": [
+        "external",
+        "observable",
+        "measurable",
+        "public",
+        "factual",
+        "verifiable",
+    ],
+    "subjective": [
+        "internal",
+        "personal",
+        "felt",
+        "experienced",
+        "private",
+        "perceived",
+        "lived",
+    ],
+    "surface": [
+        "apparent",
+        "visible",
+        "shallow",
+        "exterior",
+        "obvious",
+        "manifest",
+        "overt",
+    ],
+    "deep": [
+        "hidden",
+        "underlying",
+        "profound",
+        "interior",
+        "latent",
+        "buried",
+        "unconscious",
+    ],
     # Ethics
-    "deontological": ["duty", "obligation", "principle", "commandment", "rights", "imperative", "law"],
-    "consequential": ["welfare", "happiness", "suffering", "harm", "benefit", "utilitarian", "good"],
-    "agent": ["character", "virtue", "conscience", "integrity", "moral", "righteous", "noble"],
-    "act": ["deed", "conduct", "wrongdoing", "transgression", "sin", "justice", "judgment"],
+    "deontological": [
+        "duty",
+        "obligation",
+        "principle",
+        "commandment",
+        "rights",
+        "imperative",
+        "law",
+    ],
+    "consequential": [
+        "welfare",
+        "happiness",
+        "suffering",
+        "harm",
+        "benefit",
+        "utilitarian",
+        "good",
+    ],
+    "agent": [
+        "character",
+        "virtue",
+        "conscience",
+        "integrity",
+        "moral",
+        "righteous",
+        "noble",
+    ],
+    "act": [
+        "deed",
+        "conduct",
+        "wrongdoing",
+        "transgression",
+        "sin",
+        "justice",
+        "judgment",
+    ],
     # Aesthetics
-    "autonomous": ["intrinsic", "pure", "self-contained", "formalist", "disinterested", "absolute"],
-    "contextual": ["cultural", "historical", "situated", "institutional", "social", "tradition"],
-    "sensory": ["perceptual", "beautiful", "visual", "auditory", "tactile", "sublime", "elegant"],
-    "conceptual": ["artistic", "creative", "imaginative", "symbolic", "expressive", "aesthetic"],
+    "autonomous": [
+        "intrinsic",
+        "pure",
+        "self-contained",
+        "formalist",
+        "disinterested",
+        "absolute",
+    ],
+    "contextual": [
+        "cultural",
+        "historical",
+        "situated",
+        "institutional",
+        "social",
+        "tradition",
+    ],
+    "sensory": [
+        "perceptual",
+        "beautiful",
+        "visual",
+        "auditory",
+        "tactile",
+        "sublime",
+        "elegant",
+    ],
+    "conceptual": [
+        "artistic",
+        "creative",
+        "imaginative",
+        "symbolic",
+        "expressive",
+        "aesthetic",
+    ],
     # Praxeology
     "individual": ["solo", "singular", "alone", "solitary", "unilateral", "lone"],
-    "coordinated": ["collaborative", "collective", "organized", "synchronized", "joint", "team"],
-    "reactive": ["responsive", "defensive", "adapting", "following", "triggered", "passive"],
-    "proactive": ["initiating", "anticipating", "planning", "leading", "preemptive", "forward"],
+    "coordinated": [
+        "collaborative",
+        "collective",
+        "organized",
+        "synchronized",
+        "joint",
+        "team",
+    ],
+    "reactive": [
+        "responsive",
+        "defensive",
+        "adapting",
+        "following",
+        "triggered",
+        "passive",
+    ],
+    "proactive": [
+        "initiating",
+        "anticipating",
+        "planning",
+        "leading",
+        "preemptive",
+        "forward",
+    ],
     # Methodology
-    "analytic": ["decomposing", "separating", "reductive", "dissecting", "breaking", "isolating"],
-    "synthetic": ["combining", "integrating", "composing", "assembling", "unifying", "merging"],
-    "deductive": ["deriving", "inferring", "concluding", "applying", "logical", "formal"],
-    "inductive": ["generalizing", "observing", "pattern", "discovering", "empirical", "bottom"],
+    "analytic": [
+        "decomposing",
+        "separating",
+        "reductive",
+        "dissecting",
+        "breaking",
+        "isolating",
+    ],
+    "synthetic": [
+        "combining",
+        "integrating",
+        "composing",
+        "assembling",
+        "unifying",
+        "merging",
+    ],
+    "deductive": [
+        "deriving",
+        "inferring",
+        "concluding",
+        "applying",
+        "logical",
+        "formal",
+    ],
+    "inductive": [
+        "generalizing",
+        "observing",
+        "pattern",
+        "discovering",
+        "empirical",
+        "bottom",
+    ],
     # Semiotics
-    "explicit": ["stated", "overt", "direct", "clear", "declared", "manifest", "visible"],
-    "implicit": ["unstated", "implied", "indirect", "hidden", "assumed", "tacit", "latent"],
-    "syntactic": ["structural", "formal", "grammatical", "rule", "pattern", "arrangement"],
-    "semantic": ["meaningful", "interpreted", "significant", "content", "referential", "sense"],
+    "explicit": [
+        "stated",
+        "overt",
+        "direct",
+        "clear",
+        "declared",
+        "manifest",
+        "visible",
+    ],
+    "implicit": [
+        "unstated",
+        "implied",
+        "indirect",
+        "hidden",
+        "assumed",
+        "tacit",
+        "latent",
+    ],
+    "syntactic": [
+        "structural",
+        "formal",
+        "grammatical",
+        "rule",
+        "pattern",
+        "arrangement",
+    ],
+    "semantic": [
+        "meaningful",
+        "interpreted",
+        "significant",
+        "content",
+        "referential",
+        "sense",
+    ],
     # Hermeneutics
     "literal": ["exact", "verbatim", "plain", "direct", "explicit", "straightforward"],
     "figurative": ["metaphorical", "symbolic", "allegorical", "imaginative", "poetic"],
     "author": ["creator", "writer", "original", "intended", "source", "meant"],
     "reader": ["audience", "interpreter", "reception", "response", "subjective"],
     # Heuristics
-    "systematic": ["methodical", "ordered", "structured", "procedural", "algorithmic", "rigorous"],
-    "intuitive": ["instinctive", "gut", "natural", "spontaneous", "informal", "heuristic"],
-    "conservative": ["cautious", "safe", "careful", "traditional", "risk", "preserving", "stable"],
-    "exploratory": ["adventurous", "experimental", "innovative", "searching", "creative", "bold"],
+    "systematic": [
+        "methodical",
+        "ordered",
+        "structured",
+        "procedural",
+        "algorithmic",
+        "rigorous",
+    ],
+    "intuitive": [
+        "instinctive",
+        "gut",
+        "natural",
+        "spontaneous",
+        "informal",
+        "heuristic",
+    ],
+    "conservative": [
+        "cautious",
+        "safe",
+        "careful",
+        "traditional",
+        "risk",
+        "preserving",
+        "stable",
+    ],
+    "exploratory": [
+        "adventurous",
+        "experimental",
+        "innovative",
+        "searching",
+        "creative",
+        "bold",
+    ],
 }
 
 
@@ -141,19 +445,44 @@ FACE_VERNACULAR: dict[str, list[str]] = {
     # well-performing faces untouched avoids diluting their centroids with
     # broadly-shared vocabulary.
     "ethics": [
-        "justice", "injustice", "fairness", "virtue",
-        "sin", "duty", "obligation", "rights", "morality",
-        "oppression", "liberation", "equality", "freedom",
-        "righteous", "evil",
+        "justice",
+        "injustice",
+        "fairness",
+        "virtue",
+        "sin",
+        "duty",
+        "obligation",
+        "rights",
+        "morality",
+        "oppression",
+        "liberation",
+        "equality",
+        "freedom",
+        "righteous",
+        "evil",
     ],
     "axiology": [
-        "worth", "value", "standard", "criterion",
-        "creed", "merit", "desirable", "esteem",
-        "evaluation", "priority",
+        "worth",
+        "value",
+        "standard",
+        "criterion",
+        "creed",
+        "merit",
+        "desirable",
+        "esteem",
+        "evaluation",
+        "priority",
     ],
     "methodology": [
-        "method", "procedure", "experiment", "observation", "hypothesis",
-        "derivation", "theorem", "proposition", "inference",
+        "method",
+        "procedure",
+        "experiment",
+        "observation",
+        "hypothesis",
+        "derivation",
+        "theorem",
+        "proposition",
+        "inference",
         "technique",
     ],
 }
@@ -165,60 +494,273 @@ FACE_VERNACULAR: dict[str, list[str]] = {
 
 DISAMBIGUATION_ENTRIES: dict[str, list[dict]] = {
     "state": [
-        {"context_words": {"quantum", "particle", "energy", "wave", "matter", "electron", "physics", "atom", "field", "rest", "motion"},
-         "target_face": "ontology", "seed_words": ["quantum", "particle", "energy", "wave", "configuration", "system"]},
-        {"context_words": {"government", "nation", "political", "law", "power", "sovereignty", "country", "federal"},
-         "target_face": "praxeology", "seed_words": ["government", "nation", "political", "sovereignty", "institution"]},
+        {
+            "context_words": {
+                "quantum",
+                "particle",
+                "energy",
+                "wave",
+                "matter",
+                "electron",
+                "physics",
+                "atom",
+                "field",
+                "rest",
+                "motion",
+            },
+            "target_face": "ontology",
+            "seed_words": [
+                "quantum",
+                "particle",
+                "energy",
+                "wave",
+                "configuration",
+                "system",
+            ],
+        },
+        {
+            "context_words": {
+                "government",
+                "nation",
+                "political",
+                "law",
+                "power",
+                "sovereignty",
+                "country",
+                "federal",
+            },
+            "target_face": "praxeology",
+            "seed_words": [
+                "government",
+                "nation",
+                "political",
+                "sovereignty",
+                "institution",
+            ],
+        },
     ],
     "compelled": [
-        {"context_words": {"force", "motion", "acceleration", "gravity", "momentum", "pressure", "velocity", "physics", "body", "rest"},
-         "target_face": "praxeology", "seed_words": ["force", "motion", "compulsion", "necessity", "driven"]},
+        {
+            "context_words": {
+                "force",
+                "motion",
+                "acceleration",
+                "gravity",
+                "momentum",
+                "pressure",
+                "velocity",
+                "physics",
+                "body",
+                "rest",
+            },
+            "target_face": "praxeology",
+            "seed_words": ["force", "motion", "compulsion", "necessity", "driven"],
+        },
     ],
     "right": [
-        {"context_words": {"left", "turn", "side", "direction", "hand", "angle", "north", "south"},
-         "override_type": "suppress"},
+        {
+            "context_words": {
+                "left",
+                "turn",
+                "side",
+                "direction",
+                "hand",
+                "angle",
+                "north",
+                "south",
+            },
+            "override_type": "suppress",
+        },
     ],
     "deep": [
-        {"context_words": {"water", "ocean", "sea", "hole", "cave", "dig", "feet", "meters", "underground"},
-         "override_type": "suppress"},
+        {
+            "context_words": {
+                "water",
+                "ocean",
+                "sea",
+                "hole",
+                "cave",
+                "dig",
+                "feet",
+                "meters",
+                "underground",
+            },
+            "override_type": "suppress",
+        },
     ],
     "forces": [
-        {"context_words": {"gravity", "electromagnetic", "nuclear", "field", "particle", "newton", "acceleration", "mass", "motion", "body"},
-         "target_face": "ontology", "seed_words": ["gravity", "electromagnetic", "field", "fundamental", "interaction"]},
-        {"context_words": {"military", "army", "police", "special", "armed", "troops", "personnel"},
-         "target_face": "praxeology", "seed_words": ["military", "coordinated", "organized", "deployment"]},
+        {
+            "context_words": {
+                "gravity",
+                "electromagnetic",
+                "nuclear",
+                "field",
+                "particle",
+                "newton",
+                "acceleration",
+                "mass",
+                "motion",
+                "body",
+            },
+            "target_face": "ontology",
+            "seed_words": [
+                "gravity",
+                "electromagnetic",
+                "field",
+                "fundamental",
+                "interaction",
+            ],
+        },
+        {
+            "context_words": {
+                "military",
+                "army",
+                "police",
+                "special",
+                "armed",
+                "troops",
+                "personnel",
+            },
+            "target_face": "praxeology",
+            "seed_words": ["military", "coordinated", "organized", "deployment"],
+        },
     ],
     "heaven": [
-        {"context_words": {"earth", "sky", "creation", "cosmos", "universe", "genesis", "firmament", "celestial", "beginning"},
-         "target_face": "ontology", "seed_words": ["cosmos", "creation", "existence", "celestial", "realm"]},
+        {
+            "context_words": {
+                "earth",
+                "sky",
+                "creation",
+                "cosmos",
+                "universe",
+                "genesis",
+                "firmament",
+                "celestial",
+                "beginning",
+            },
+            "target_face": "ontology",
+            "seed_words": ["cosmos", "creation", "existence", "celestial", "realm"],
+        },
     ],
     "tragedy": [
-        {"context_words": {"drama", "aristotle", "plot", "catharsis", "theater", "comedy", "poetics", "stage", "genre", "imitation"},
-         "target_face": "aesthetics", "seed_words": ["drama", "catharsis", "theatrical", "artistic", "genre"]},
+        {
+            "context_words": {
+                "drama",
+                "aristotle",
+                "plot",
+                "catharsis",
+                "theater",
+                "comedy",
+                "poetics",
+                "stage",
+                "genre",
+                "imitation",
+            },
+            "target_face": "aesthetics",
+            "seed_words": ["drama", "catharsis", "theatrical", "artistic", "genre"],
+        },
     ],
     "action": [
-        {"context_words": {"drama", "scene", "play", "performance", "theater", "film", "actor", "stage", "screenplay", "imitation"},
-         "target_face": "aesthetics", "seed_words": ["dramatic", "performance", "theatrical", "scene", "staging"]},
+        {
+            "context_words": {
+                "drama",
+                "scene",
+                "play",
+                "performance",
+                "theater",
+                "film",
+                "actor",
+                "stage",
+                "screenplay",
+                "imitation",
+            },
+            "target_face": "aesthetics",
+            "seed_words": ["dramatic", "performance", "theatrical", "scene", "staging"],
+        },
     ],
     "motion": [
-        {"context_words": {"force", "body", "rest", "velocity", "acceleration", "uniform", "line", "state", "change", "impressed"},
-         "target_face": "methodology", "seed_words": ["systematic", "deductive", "formal", "mathematical", "law"]},
+        {
+            "context_words": {
+                "force",
+                "body",
+                "rest",
+                "velocity",
+                "acceleration",
+                "uniform",
+                "line",
+                "state",
+                "change",
+                "impressed",
+            },
+            "target_face": "methodology",
+            "seed_words": ["systematic", "deductive", "formal", "mathematical", "law"],
+        },
     ],
     "magnitude": [
-        {"context_words": {"tragedy", "action", "serious", "complete", "language", "ornament", "imitation", "artistic"},
-         "target_face": "aesthetics", "seed_words": ["artistic", "dramatic", "theatrical", "magnitude", "sublime"]},
+        {
+            "context_words": {
+                "tragedy",
+                "action",
+                "serious",
+                "complete",
+                "language",
+                "ornament",
+                "imitation",
+                "artistic",
+            },
+            "target_face": "aesthetics",
+            "seed_words": [
+                "artistic",
+                "dramatic",
+                "theatrical",
+                "magnitude",
+                "sublime",
+            ],
+        },
     ],
     "serious": [
-        {"context_words": {"tragedy", "action", "complete", "magnitude", "language", "imitation", "artistic"},
-         "target_face": "aesthetics", "seed_words": ["dramatic", "weighty", "solemn", "dignified", "gravitas"]},
+        {
+            "context_words": {
+                "tragedy",
+                "action",
+                "complete",
+                "magnitude",
+                "language",
+                "imitation",
+                "artistic",
+            },
+            "target_face": "aesthetics",
+            "seed_words": ["dramatic", "weighty", "solemn", "dignified", "gravitas"],
+        },
     ],
     "meaning": [
-        {"context_words": {"creed", "true", "nation", "dream", "equal", "content", "character", "judged"},
-         "target_face": "semiotics", "seed_words": ["meaning", "signify", "symbol", "creed", "declaration"]},
+        {
+            "context_words": {
+                "creed",
+                "true",
+                "nation",
+                "dream",
+                "equal",
+                "content",
+                "character",
+                "judged",
+            },
+            "target_face": "semiotics",
+            "seed_words": ["meaning", "signify", "symbol", "creed", "declaration"],
+        },
     ],
     "creed": [
-        {"context_words": {"meaning", "true", "nation", "dream", "equal", "created"},
-         "target_face": "semiotics", "seed_words": ["creed", "declaration", "proclamation", "signify", "charter"]},
+        {
+            "context_words": {"meaning", "true", "nation", "dream", "equal", "created"},
+            "target_face": "semiotics",
+            "seed_words": [
+                "creed",
+                "declaration",
+                "proclamation",
+                "signify",
+                "charter",
+            ],
+        },
     ],
     # --- Ethics routing corrections (v0.7.3) ---
     # Field observations showed duty-bearing vocabulary systematically routing
@@ -228,78 +770,256 @@ DISAMBIGUATION_ENTRIES: dict[str, list[dict]] = {
     # culpable/forbidden/virtue/duty/moral are more specific to ethics than
     # to axiology, so ethics should claim them when context is ethical.
     "duty": [
-        {"context_words": {"moral", "obligation", "ought", "owe", "warrant", "responsibility",
-                           "honor", "forbidden", "wrong", "ethical", "virtue", "right"},
-         "target_face": "ethics",
-         "seed_words": ["moral duty", "deontic obligation", "ethical responsibility",
-                        "right action", "binding commandment"]},
+        {
+            "context_words": {
+                "moral",
+                "obligation",
+                "ought",
+                "owe",
+                "warrant",
+                "responsibility",
+                "honor",
+                "forbidden",
+                "wrong",
+                "ethical",
+                "virtue",
+                "right",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral duty",
+                "deontic obligation",
+                "ethical responsibility",
+                "right action",
+                "binding commandment",
+            ],
+        },
     ],
     "owe": [
-        {"context_words": {"duty", "moral", "obligation", "debt", "trust", "honor",
-                           "responsibility", "pledge", "ethical", "bound", "warrant"},
-         "target_face": "ethics",
-         "seed_words": ["moral obligation", "duty owed", "ethical debt",
-                        "responsibility bound", "honoring pledge"]},
+        {
+            "context_words": {
+                "duty",
+                "moral",
+                "obligation",
+                "debt",
+                "trust",
+                "honor",
+                "responsibility",
+                "pledge",
+                "ethical",
+                "bound",
+                "warrant",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral obligation",
+                "duty owed",
+                "ethical debt",
+                "responsibility bound",
+                "honoring pledge",
+            ],
+        },
     ],
     "moral": [
-        {"context_words": {"duty", "obligation", "ethical", "ought", "right", "wrong",
-                           "virtue", "vice", "responsibility", "forbidden", "owe", "honor"},
-         "target_face": "ethics",
-         "seed_words": ["moral duty", "ethical obligation", "right action",
-                        "deontic principle", "virtue"]},
+        {
+            "context_words": {
+                "duty",
+                "obligation",
+                "ethical",
+                "ought",
+                "right",
+                "wrong",
+                "virtue",
+                "vice",
+                "responsibility",
+                "forbidden",
+                "owe",
+                "honor",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral duty",
+                "ethical obligation",
+                "right action",
+                "deontic principle",
+                "virtue",
+            ],
+        },
     ],
     "virtue": [
-        {"context_words": {"moral", "ethical", "duty", "vice", "character", "honor",
-                           "integrity", "good", "evil", "ought", "righteous"},
-         "target_face": "ethics",
-         "seed_words": ["moral virtue", "ethical character", "virtuous conduct",
-                        "moral excellence", "righteous action"]},
+        {
+            "context_words": {
+                "moral",
+                "ethical",
+                "duty",
+                "vice",
+                "character",
+                "honor",
+                "integrity",
+                "good",
+                "evil",
+                "ought",
+                "righteous",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral virtue",
+                "ethical character",
+                "virtuous conduct",
+                "moral excellence",
+                "righteous action",
+            ],
+        },
     ],
     "culpable": [
-        {"context_words": {"moral", "guilt", "fault", "blame", "responsibility", "wrong",
-                           "accountable", "duty", "sin", "punishment", "ethical"},
-         "target_face": "ethics",
-         "seed_words": ["morally culpable", "blameworthy", "guilty wrongdoing",
-                        "moral fault", "ethical violation"]},
+        {
+            "context_words": {
+                "moral",
+                "guilt",
+                "fault",
+                "blame",
+                "responsibility",
+                "wrong",
+                "accountable",
+                "duty",
+                "sin",
+                "punishment",
+                "ethical",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "morally culpable",
+                "blameworthy",
+                "guilty wrongdoing",
+                "moral fault",
+                "ethical violation",
+            ],
+        },
     ],
     "forbidden": [
-        {"context_words": {"moral", "wrong", "taboo", "unlawful", "prohibited",
-                           "commandment", "sin", "ethical", "virtue", "duty"},
-         "target_face": "ethics",
-         "seed_words": ["morally forbidden", "prohibited conduct", "ethical prohibition",
-                        "deontic taboo", "commandment forbids"]},
+        {
+            "context_words": {
+                "moral",
+                "wrong",
+                "taboo",
+                "unlawful",
+                "prohibited",
+                "commandment",
+                "sin",
+                "ethical",
+                "virtue",
+                "duty",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "morally forbidden",
+                "prohibited conduct",
+                "ethical prohibition",
+                "deontic taboo",
+                "commandment forbids",
+            ],
+        },
     ],
     "warrant": [
-        {"context_words": {"moral", "duty", "obligation", "ought", "right",
-                           "ethical", "responsibility", "trust", "owe"},
-         "target_face": "ethics",
-         "seed_words": ["moral warrant", "ethical justification", "right claim",
-                        "deontic grounds", "rightful duty"]},
+        {
+            "context_words": {
+                "moral",
+                "duty",
+                "obligation",
+                "ought",
+                "right",
+                "ethical",
+                "responsibility",
+                "trust",
+                "owe",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral warrant",
+                "ethical justification",
+                "right claim",
+                "deontic grounds",
+                "rightful duty",
+            ],
+        },
     ],
     "obligation": [
-        {"context_words": {"duty", "moral", "owe", "ethical", "ought", "responsibility",
-                           "bound", "commandment", "pledge", "warrant", "honor"},
-         "target_face": "ethics",
-         "seed_words": ["moral obligation", "deontic duty", "ethical responsibility",
-                        "binding pledge", "owed duty"]},
+        {
+            "context_words": {
+                "duty",
+                "moral",
+                "owe",
+                "ethical",
+                "ought",
+                "responsibility",
+                "bound",
+                "commandment",
+                "pledge",
+                "warrant",
+                "honor",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral obligation",
+                "deontic duty",
+                "ethical responsibility",
+                "binding pledge",
+                "owed duty",
+            ],
+        },
     ],
     "ought": [
-        {"context_words": {"moral", "duty", "obligation", "ethical", "right", "wrong",
-                           "responsibility", "virtue", "good", "ought"},
-         "target_face": "ethics",
-         "seed_words": ["moral ought", "ethical imperative", "right action",
-                        "deontic principle", "binding moral"]},
+        {
+            "context_words": {
+                "moral",
+                "duty",
+                "obligation",
+                "ethical",
+                "right",
+                "wrong",
+                "responsibility",
+                "virtue",
+                "good",
+                "ought",
+            },
+            "target_face": "ethics",
+            "seed_words": [
+                "moral ought",
+                "ethical imperative",
+                "right action",
+                "deontic principle",
+                "binding moral",
+            ],
+        },
     ],
     # --- Teleology routing correction (v0.7.3) ---
     # Principle 2 (evaluative triad ordering): teleology grounds ethics grounds
     # axiology. "Purpose" currently splits between teleology and axiology;
     # when grounded in aim/goal/end/design context it should claim teleology.
     "purpose": [
-        {"context_words": {"goal", "aim", "ultimate", "end", "intention", "design",
-                           "function", "role", "destined", "teleological", "meant"},
-         "target_face": "teleology",
-         "seed_words": ["ultimate purpose", "telic goal", "intentional end",
-                        "designed purpose", "destined aim"]},
+        {
+            "context_words": {
+                "goal",
+                "aim",
+                "ultimate",
+                "end",
+                "intention",
+                "design",
+                "function",
+                "role",
+                "destined",
+                "teleological",
+                "meant",
+            },
+            "target_face": "teleology",
+            "seed_words": [
+                "ultimate purpose",
+                "telic goal",
+                "intentional end",
+                "designed purpose",
+                "destined aim",
+            ],
+        },
     ],
 }
 
@@ -326,37 +1046,87 @@ QUESTION_PHRASES: list[str] = [
 ]
 
 POLE_PAIR_PHRASES: list[str] = [
-    "particular universal", "static dynamic",
-    "empirical rational", "certain provisional",
-    "absolute relative", "quantitative qualitative",
-    "immediate ultimate", "intentional emergent",
-    "objective subjective", "surface deep",
-    "deontological consequential", "agent act",
-    "autonomous contextual", "sensory conceptual",
-    "individual coordinated", "reactive proactive",
-    "analytic synthetic", "deductive inductive",
-    "explicit implicit", "syntactic semantic",
-    "literal figurative", "author intent", "reader response",
-    "systematic intuitive", "conservative exploratory",
+    "particular universal",
+    "static dynamic",
+    "empirical rational",
+    "certain provisional",
+    "absolute relative",
+    "quantitative qualitative",
+    "immediate ultimate",
+    "intentional emergent",
+    "objective subjective",
+    "surface deep",
+    "deontological consequential",
+    "agent act",
+    "autonomous contextual",
+    "sensory conceptual",
+    "individual coordinated",
+    "reactive proactive",
+    "analytic synthetic",
+    "deductive inductive",
+    "explicit implicit",
+    "syntactic semantic",
+    "literal figurative",
+    "author intent",
+    "reader response",
+    "systematic intuitive",
+    "conservative exploratory",
 ]
 
 COMPOSITIONAL_PHRASES: list[str] = [
-    "first principles", "root cause", "mental model", "frame of reference",
-    "chain of reasoning", "burden of proof", "thought experiment",
-    "moral reasoning", "moral compass", "ethical framework", "value judgment",
-    "decision making", "problem solving", "critical thinking",
-    "abstract reasoning", "logical structure", "causal mechanism",
-    "feedback loop", "emergent behavior", "self organization",
-    "collective action", "game theory", "information theory",
-    "signal processing", "pattern recognition", "knowledge representation",
-    "natural language", "formal logic", "modal logic",
-    "deductive reasoning", "inductive reasoning", "abductive reasoning",
-    "analogical reasoning", "means and ends", "form and function",
-    "cause and effect", "trial and error", "risk assessment",
-    "cost benefit", "trade off", "paradigm shift", "cognitive bias",
-    "confirmation bias", "selection bias", "base rate", "prior knowledge",
-    "posterior probability", "null hypothesis", "statistical significance",
-    "body of knowledge", "state of affairs", "point of view", "line of inquiry",
+    "first principles",
+    "root cause",
+    "mental model",
+    "frame of reference",
+    "chain of reasoning",
+    "burden of proof",
+    "thought experiment",
+    "moral reasoning",
+    "moral compass",
+    "ethical framework",
+    "value judgment",
+    "decision making",
+    "problem solving",
+    "critical thinking",
+    "abstract reasoning",
+    "logical structure",
+    "causal mechanism",
+    "feedback loop",
+    "emergent behavior",
+    "self organization",
+    "collective action",
+    "game theory",
+    "information theory",
+    "signal processing",
+    "pattern recognition",
+    "knowledge representation",
+    "natural language",
+    "formal logic",
+    "modal logic",
+    "deductive reasoning",
+    "inductive reasoning",
+    "abductive reasoning",
+    "analogical reasoning",
+    "means and ends",
+    "form and function",
+    "cause and effect",
+    "trial and error",
+    "risk assessment",
+    "cost benefit",
+    "trade off",
+    "paradigm shift",
+    "cognitive bias",
+    "confirmation bias",
+    "selection bias",
+    "base rate",
+    "prior knowledge",
+    "posterior probability",
+    "null hypothesis",
+    "statistical significance",
+    "body of knowledge",
+    "state of affairs",
+    "point of view",
+    "line of inquiry",
 ]
 
 ALL_CURATED_PHRASES = QUESTION_PHRASES + POLE_PAIR_PHRASES + COMPOSITIONAL_PHRASES
@@ -365,6 +1135,7 @@ ALL_CURATED_PHRASES = QUESTION_PHRASES + POLE_PAIR_PHRASES + COMPOSITIONAL_PHRAS
 # ---------------------------------------------------------------------------
 # Text tokenization
 # ---------------------------------------------------------------------------
+
 
 def _tokenize_text(text: str) -> list[str]:
     """Simple whitespace tokenizer with punctuation removal, lowercased."""
@@ -378,25 +1149,126 @@ def _tokenize_text(text: str) -> list[str]:
 # Question stop words (shared with intent parser)
 # ---------------------------------------------------------------------------
 
-_Q_STOP_WORDS = frozenset({
-    "a", "an", "the", "this", "that", "these", "those",
-    "at", "in", "on", "of", "from", "to", "into", "as", "by", "with",
-    "through", "between", "within", "upon", "along", "across", "about",
-    "over", "under", "after", "before", "during", "against", "toward",
-    "towards", "among", "around", "without",
-    "and", "or", "but", "nor", "yet", "so", "if", "then", "than",
-    "it", "its", "he", "she", "we", "us", "me", "my", "our", "your",
-    "you", "they", "them", "their", "his", "her",
-    "what", "how", "which", "where", "when", "who", "whom", "why",
-    "is", "are", "was", "were", "be", "been", "being",
-    "has", "have", "had", "having",
-    "do", "does", "did", "doing",
-    "can", "could", "will", "would", "shall", "should",
-    "may", "might", "must", "need", "ought",
-    "not", "no", "also", "just", "only", "very", "too", "more", "most",
-    "some", "any", "all", "each", "every", "both", "such",
-    "here", "there", "now", "already", "still", "even",
-})
+_Q_STOP_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "these",
+        "those",
+        "at",
+        "in",
+        "on",
+        "of",
+        "from",
+        "to",
+        "into",
+        "as",
+        "by",
+        "with",
+        "through",
+        "between",
+        "within",
+        "upon",
+        "along",
+        "across",
+        "about",
+        "over",
+        "under",
+        "after",
+        "before",
+        "during",
+        "against",
+        "toward",
+        "towards",
+        "among",
+        "around",
+        "without",
+        "and",
+        "or",
+        "but",
+        "nor",
+        "yet",
+        "so",
+        "if",
+        "then",
+        "than",
+        "it",
+        "its",
+        "he",
+        "she",
+        "we",
+        "us",
+        "me",
+        "my",
+        "our",
+        "your",
+        "you",
+        "they",
+        "them",
+        "their",
+        "his",
+        "her",
+        "what",
+        "how",
+        "which",
+        "where",
+        "when",
+        "who",
+        "whom",
+        "why",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "has",
+        "have",
+        "had",
+        "having",
+        "do",
+        "does",
+        "did",
+        "doing",
+        "can",
+        "could",
+        "will",
+        "would",
+        "shall",
+        "should",
+        "may",
+        "might",
+        "must",
+        "need",
+        "ought",
+        "not",
+        "no",
+        "also",
+        "just",
+        "only",
+        "very",
+        "too",
+        "more",
+        "most",
+        "some",
+        "any",
+        "all",
+        "each",
+        "every",
+        "both",
+        "such",
+        "here",
+        "there",
+        "now",
+        "already",
+        "still",
+        "even",
+    }
+)
 
 PHRASE_STOP_WORDS = {"and", "of", "the", "or", "a", "an", "in", "on", "to", "for"}
 
@@ -404,6 +1276,7 @@ PHRASE_STOP_WORDS = {"and", "of", "the", "or", "a", "an", "in", "on", "to", "for
 # ---------------------------------------------------------------------------
 # BGE encoder
 # ---------------------------------------------------------------------------
+
 
 def load_bge():
     """Load the BGE-large-en-v1.5 sentence transformer."""
@@ -430,6 +1303,7 @@ def encode(model, texts: list[str]) -> np.ndarray:
 # ---------------------------------------------------------------------------
 # Vocabulary assembly
 # ---------------------------------------------------------------------------
+
 
 def build_target_vocab() -> list[str]:
     """Assemble the target vocabulary to encode through BGE.
@@ -501,7 +1375,9 @@ def build_target_vocab() -> list[str]:
 
     # Clean: ensure lowercase, strip whitespace
     domain_words = {w.strip().lower() for w in domain_words if w.strip()}
-    domain_words = {w for w in domain_words if all(c.isalpha() or c in "-" for c in w) and len(w) > 1}
+    domain_words = {
+        w for w in domain_words if all(c.isalpha() or c in "-" for c in w) and len(w) > 1
+    }
 
     # Union with frequent
     all_words = frequent_set | domain_words
@@ -529,6 +1405,7 @@ def build_target_vocab() -> list[str]:
 # ---------------------------------------------------------------------------
 # Face centroid construction (AUTHORED LAYERS ONLY)
 # ---------------------------------------------------------------------------
+
 
 def build_face_centroids(
     vocab: dict[str, int],
@@ -621,7 +1498,9 @@ def build_face_centroids(
             centroid = authored_unit
 
         in_vocab = len(indices)
-        blend_note = f", +question centroid (w={question_weight})" if question_vecs is not None else ""
+        blend_note = (
+            f", +question centroid (w={question_weight})" if question_vecs is not None else ""
+        )
         print(f"  {face:15s}: {len(all_words)} authored words, {in_vocab} in vocab{blend_note}")
         centroids.append(centroid.astype(np.float32))
 
@@ -631,6 +1510,7 @@ def build_face_centroids(
 # ---------------------------------------------------------------------------
 # Axis direction vectors (24 total: 12 faces x 2 axes)
 # ---------------------------------------------------------------------------
+
 
 def build_axis_directions(
     vocab: dict[str, int],
@@ -705,6 +1585,7 @@ def build_axis_directions(
 # Per-word artifact computation
 # ---------------------------------------------------------------------------
 
+
 def compute_discriminative_face_similarity(
     vectors: np.ndarray,
     centroids: np.ndarray,
@@ -715,8 +1596,10 @@ def compute_discriminative_face_similarity(
     raw_sim = vectors @ centroids.T  # (N, 12)
     mean_sim = np.mean(raw_sim, axis=1, keepdims=True)
     disc_sim = raw_sim - mean_sim
-    print(f"[OK] Face similarity shape: {disc_sim.shape}, "
-          f"range [{disc_sim.min():.4f}, {disc_sim.max():.4f}]")
+    print(
+        f"[OK] Face similarity shape: {disc_sim.shape}, "
+        f"range [{disc_sim.min():.4f}, {disc_sim.max():.4f}]"
+    )
     return disc_sim.astype(np.float32)
 
 
@@ -761,6 +1644,7 @@ def compute_idf_weights(words: list[str]) -> np.ndarray:
 # Disambiguation table
 # ---------------------------------------------------------------------------
 
+
 def compute_disambiguation_table(
     model,
     centroids: np.ndarray,
@@ -774,7 +1658,7 @@ def compute_disambiguation_table(
     (joined with spaces). Compute face_sim and axis_proj through the
     standard pipeline.
     """
-    print(f"\n[DISAMBIG] Computing disambiguation table ...")
+    print("\n[DISAMBIG] Computing disambiguation table ...")
 
     embed_dim = centroids.shape[1]
 
@@ -857,14 +1741,17 @@ def compute_disambiguation_table(
         else np.zeros((0, 24), dtype=np.float32)
     )
 
-    print(f"[DISAMBIG] {len(DISAMBIGUATION_ENTRIES)} triggers, {sense_idx} senses, "
-          f"shapes {disambig_face_sim.shape} / {disambig_axis_proj.shape}")
+    print(
+        f"[DISAMBIG] {len(DISAMBIGUATION_ENTRIES)} triggers, {sense_idx} senses, "
+        f"shapes {disambig_face_sim.shape} / {disambig_axis_proj.shape}"
+    )
     return disambig_face_sim, disambig_axis_proj, disambig_meta
 
 
 # ---------------------------------------------------------------------------
 # Phrase embeddings
 # ---------------------------------------------------------------------------
+
 
 def compute_phrase_embeddings(
     model,
@@ -884,7 +1771,7 @@ def compute_phrase_embeddings(
     """
     from wordfreq import zipf_frequency
 
-    print(f"\n[PHRASES] Computing phrase embeddings through BGE ...")
+    print("\n[PHRASES] Computing phrase embeddings through BGE ...")
 
     phrase_keys: list[str] = []
     surface_to_canonical: dict[str, str] = {}
@@ -917,7 +1804,13 @@ def compute_phrase_embeddings(
 
     if not phrase_keys:
         empty = np.zeros((0, 12), dtype=np.float32)
-        return empty, np.zeros((0, 24), dtype=np.float32), np.zeros(0, dtype=np.float32), [], {}
+        return (
+            empty,
+            np.zeros((0, 24), dtype=np.float32),
+            np.zeros(0, dtype=np.float32),
+            [],
+            {},
+        )
 
     phrase_vecs = encode(model, phrase_texts)  # (N, embed_dim)
 
@@ -944,9 +1837,17 @@ def compute_phrase_embeddings(
         phrase_idfs.append(max(idfs) if idfs else 0.9)
     phrase_idf = np.array(phrase_idfs, dtype=np.float32)
 
-    print(f"[PHRASES] {len(phrase_keys)} phrases encoded, "
-          f"{len(surface_to_canonical)} surface mappings")
-    return phrase_face_sim, phrase_axis_proj, phrase_idf, phrase_keys, surface_to_canonical
+    print(
+        f"[PHRASES] {len(phrase_keys)} phrases encoded, "
+        f"{len(surface_to_canonical)} surface mappings"
+    )
+    return (
+        phrase_face_sim,
+        phrase_axis_proj,
+        phrase_idf,
+        phrase_keys,
+        surface_to_canonical,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -964,7 +1865,7 @@ PHASE_FACES: dict[str, list[str]] = {
 
 def build_phase_centroids(centroids: np.ndarray) -> np.ndarray:
     """Build phase centroid vectors by averaging face centroids per phase."""
-    print(f"\n[PHASE] Computing phase centroids ...")
+    print("\n[PHASE] Computing phase centroids ...")
     face_index = {face: i for i, face in enumerate(ALL_FACES)}
     phase_centroids = []
     for phase_name in PHASE_NAMES:
@@ -990,6 +1891,7 @@ def compute_word_phase_sim(vectors: np.ndarray, phase_centroids: np.ndarray) -> 
 # Question position maps
 # ---------------------------------------------------------------------------
 
+
 def encode_all_questions(model) -> np.ndarray:
     """Encode the 1728 construction questions as full sentences through BGE.
 
@@ -1001,7 +1903,7 @@ def encode_all_questions(model) -> np.ndarray:
     question_texts: list[str] = []
     for face in ALL_FACES:
         domain = DOMAIN_REPLACEMENTS[face]
-        for (x, y) in question_positions:
+        for x, y in question_positions:
             template = BASE_QUESTIONS[(x, y)]
             question_texts.append(template.replace("{domain}", domain))
     print(f"[QUESTIONS] Encoding {len(question_texts)} questions through BGE ...")
@@ -1016,7 +1918,7 @@ def compute_question_position_maps(
 
     Consumes pre-computed question vectors from encode_all_questions().
     """
-    print(f"\n[QUESTIONS] Computing per-face question position maps ...")
+    print("\n[QUESTIONS] Computing per-face question position maps ...")
 
     question_positions = list(BASE_QUESTIONS.keys())
     n_questions = len(question_positions)
@@ -1037,9 +1939,11 @@ def compute_question_position_maps(
             word_question_x[i, face_idx] = pos[0]
             word_question_y[i, face_idx] = pos[1]
 
-        print(f"  {ALL_FACES[face_idx]:15s}: best-match x=[{word_question_x[:, face_idx].min()},"
-              f" {word_question_x[:, face_idx].max()}], y=[{word_question_y[:, face_idx].min()},"
-              f" {word_question_y[:, face_idx].max()}]")
+        print(
+            f"  {ALL_FACES[face_idx]:15s}: best-match x=[{word_question_x[:, face_idx].min()},"
+            f" {word_question_x[:, face_idx].max()}], y=[{word_question_y[:, face_idx].min()},"
+            f" {word_question_y[:, face_idx].max()}]"
+        )
 
     return word_question_x, word_question_y, question_positions
 
@@ -1047,6 +1951,7 @@ def compute_question_position_maps(
 # ---------------------------------------------------------------------------
 # Save / reports
 # ---------------------------------------------------------------------------
+
 
 def save_artifacts(
     vocab: dict[str, int],
@@ -1096,7 +2001,7 @@ def save_artifacts(
 
 def report_top_words(vocab: dict[str, int], disc_face_sim: np.ndarray, top_n: int = 10) -> None:
     idx_to_word = {i: w for w, i in vocab.items()}
-    print(f"\n{'='*70}\nTop {top_n} discriminative words per face\n{'='*70}")
+    print(f"\n{'=' * 70}\nTop {top_n} discriminative words per face\n{'=' * 70}")
     for col_idx, face in enumerate(ALL_FACES):
         scores = disc_face_sim[:, col_idx]
         top_indices = np.argsort(scores)[::-1][:top_n]
@@ -1107,12 +2012,15 @@ def report_top_words(vocab: dict[str, int], disc_face_sim: np.ndarray, top_n: in
 
 def report_pole_self_test(vocab: dict[str, int], axis_proj: np.ndarray) -> bool:
     """Each pole's own words should project toward its side."""
-    print(f"\n{'='*70}\nPole self-test (low < 0.3, high > 0.7)\n{'='*70}")
+    print(f"\n{'=' * 70}\nPole self-test (low < 0.3, high > 0.7)\n{'=' * 70}")
     all_pass = True
     axis_idx = 0
     for face in ALL_FACES:
         defn = FACE_DEFINITIONS[face]
-        for low_key, high_key in [("x_axis_low", "x_axis_high"), ("y_axis_low", "y_axis_high")]:
+        for low_key, high_key in [
+            ("x_axis_low", "x_axis_high"),
+            ("y_axis_low", "y_axis_high"),
+        ]:
             low_words = _tokenize_text(defn[low_key])
             high_words = _tokenize_text(defn[high_key])
             for w in list(low_words):
@@ -1133,16 +2041,21 @@ def report_pole_self_test(vocab: dict[str, int], axis_proj: np.ndarray) -> bool:
             if not (low_ok and high_ok):
                 all_pass = False
             status = "PASS" if (low_ok and high_ok) else "FAIL"
-            print(f"  {face:15s} {defn[low_key]:20s} -> {low_proj:.3f}"
-                  f"  |  {defn[high_key]:20s} -> {high_proj:.3f}  [{status}]")
+            print(
+                f"  {face:15s} {defn[low_key]:20s} -> {low_proj:.3f}"
+                f"  |  {defn[high_key]:20s} -> {high_proj:.3f}  [{status}]"
+            )
             axis_idx += 1
-    print(f"\n{'='*70}\nPole self-test: {'ALL PASS' if all_pass else 'SOME FAILURES'}\n{'='*70}")
+    print(
+        f"\n{'=' * 70}\nPole self-test: {'ALL PASS' if all_pass else 'SOME FAILURES'}\n{'=' * 70}"
+    )
     return all_pass
 
 
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def main() -> None:
     print("=" * 70)
@@ -1171,22 +2084,26 @@ def main() -> None:
     # Question-centroid blend is disabled: the 1728 questions share identical
     # template structure (only {domain} differs), so per-face averages collapse
     # toward a common mean rather than sharpening face distinctions.
-    print(f"\n[BUILD] Computing face centroids (authored + FACE_VERNACULAR) ...")
+    print("\n[BUILD] Computing face centroids (authored + FACE_VERNACULAR) ...")
     centroids = build_face_centroids(vocab, vectors, question_vecs=None)
 
     # Step 5: Build axis direction vectors
-    print(f"\n[BUILD] Computing 24 axis direction vectors ...")
+    print("\n[BUILD] Computing 24 axis direction vectors ...")
     directions, cal_low, cal_high = build_axis_directions(vocab, vectors)
 
     # Step 6: Per-word artifacts
-    print(f"\n[BUILD] Computing per-word artifacts ...")
+    print("\n[BUILD] Computing per-word artifacts ...")
     disc_face_sim = compute_discriminative_face_similarity(vectors, centroids)
     axis_proj = compute_axis_projections(vectors, directions, cal_low, cal_high)
     idf_weights = compute_idf_weights(words)
 
     # Step 7: Disambiguation table (encoded through BGE)
     disambig_face_sim, disambig_axis_proj, disambig_meta = compute_disambiguation_table(
-        model, centroids, directions, cal_low, cal_high,
+        model,
+        centroids,
+        directions,
+        cal_low,
+        cal_high,
     )
 
     # Step 8: Phrase embeddings (encoded through BGE)
@@ -1202,8 +2119,10 @@ def main() -> None:
         idf_weights = np.concatenate([idf_weights, phrase_idf], axis=0)
         for local_idx, canonical in enumerate(phrase_keys):
             vocab[canonical] = base_size + local_idx
-        print(f"[EXTEND] Appended {len(phrase_keys)} phrase rows, "
-              f"new array sizes: face_sim={disc_face_sim.shape}")
+        print(
+            f"[EXTEND] Appended {len(phrase_keys)} phrase rows, "
+            f"new array sizes: face_sim={disc_face_sim.shape}"
+        )
 
     # Step 10: Phase centroids + word-phase similarity
     phase_centroids = build_phase_centroids(centroids)
@@ -1221,13 +2140,21 @@ def main() -> None:
         word_question_y = np.concatenate([word_question_y, phrase_qy_pad], axis=0)
 
     # Step 12: Save
-    print(f"\n[SAVE] Saving artifacts ...")
+    print("\n[SAVE] Saving artifacts ...")
     save_artifacts(
-        vocab, disc_face_sim, axis_proj, idf_weights,
-        disambig_face_sim, disambig_axis_proj, disambig_meta,
-        phrase_keys, surface_to_canonical,
-        phase_centroids, word_phase_sim,
-        word_question_x, word_question_y,
+        vocab,
+        disc_face_sim,
+        axis_proj,
+        idf_weights,
+        disambig_face_sim,
+        disambig_axis_proj,
+        disambig_meta,
+        phrase_keys,
+        surface_to_canonical,
+        phase_centroids,
+        word_phase_sim,
+        word_question_x,
+        word_question_y,
         vector_source,
     )
 
@@ -1235,13 +2162,15 @@ def main() -> None:
     report_top_words(vocab, disc_face_sim)
     pole_ok = report_pole_self_test(vocab, axis_proj)
 
-    print(f"\n{'='*70}")
+    print(f"\n{'=' * 70}")
     print(f"Vector source:        {vector_source}")
     print(f"Vocabulary size:      {len(vocab)} (words + phrases)")
     print(f"Face similarity:      {disc_face_sim.shape}")
     print(f"Axis projections:     {axis_proj.shape}")
     print(f"IDF weights:          {idf_weights.shape}")
-    print(f"Disambiguation:       {len(disambig_meta)} triggers, {disambig_face_sim.shape[0]} senses")
+    print(
+        f"Disambiguation:       {len(disambig_meta)} triggers, {disambig_face_sim.shape[0]} senses"
+    )
     print(f"Phrases:              {len(phrase_keys)} n-grams")
     print(f"Phase centroids:      {phase_centroids.shape}")
     print(f"Word-phase sim:       {word_phase_sim.shape}")
@@ -1249,7 +2178,7 @@ def main() -> None:
     print(f"Artifacts:            {NPZ_PATH}")
     print(f"                      {VOCAB_PATH}")
     print(f"Pole self-test:       {'PASS' if pole_ok else 'FAIL'}")
-    print(f"{'='*70}")
+    print(f"{'=' * 70}")
     print("[DONE]")
 
 

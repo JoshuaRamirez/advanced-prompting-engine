@@ -22,6 +22,7 @@ def parser():
 def make_state():
     def _make(raw_input):
         return PipelineState(raw_input=raw_input)
+
     return _make
 
 
@@ -95,7 +96,9 @@ class TestNaturalLanguage:
 
     def test_positions_vary_across_faces(self, parser, make_state):
         """Different faces should generally land on different grid positions."""
-        state = make_state("To be or not to be that is the question whether tis nobler in the mind to suffer")
+        state = make_state(
+            "To be or not to be that is the question whether tis nobler in the mind to suffer"
+        )
         parser.execute(state)
         activated = {f: e for f, e in state.partial_coordinate.items() if e is not None}
         if len(activated) > 3:
@@ -152,8 +155,8 @@ class TestTokenization:
         """GloVe needs word forms, not stems."""
         tokens = parser._tokenize("obligations duties morality")
         assert "obligations" in tokens  # not "oblig"
-        assert "duties" in tokens       # not "duti"
-        assert "morality" in tokens     # not "mor"
+        assert "duties" in tokens  # not "duti"
+        assert "morality" in tokens  # not "mor"
 
 
 class TestGracefulDegradation:
@@ -185,9 +188,7 @@ class TestPhraseDetection:
         sentence = f"{phrase} matters"
         tokens = parser._tokenize(sentence)
 
-        assert phrase in tokens, (
-            f"Expected phrase '{phrase}' as a single token in {tokens}"
-        )
+        assert phrase in tokens, f"Expected phrase '{phrase}' as a single token in {tokens}"
 
     def test_no_phrases_falls_back_to_words(self):
         """When phrase_vocab is empty, normal word tokenization applies."""

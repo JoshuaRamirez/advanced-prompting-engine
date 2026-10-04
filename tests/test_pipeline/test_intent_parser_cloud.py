@@ -1,6 +1,7 @@
 """Tests for IntentParser with cloud vector embeddings and fallback."""
 
 from unittest import mock
+
 import numpy as np
 import pytest
 
@@ -36,7 +37,9 @@ class TestIntentParserCloud:
         mock_vec = mock_vec / np.linalg.norm(mock_vec)
 
         with mock.patch.object(provider, "embed_text", return_value=mock_vec):
-            state = PipelineState(raw_input="Structure an ethical framework for autonomous vehicles")
+            state = PipelineState(
+                raw_input="Structure an ethical framework for autonomous vehicles"
+            )
             parser.execute(state)
 
             assert state.partial_coordinate is not None
@@ -55,7 +58,9 @@ class TestIntentParserCloud:
 
         # Simulate provider returning None (e.g. network timeout or failure)
         with mock.patch.object(provider, "embed_text", return_value=None):
-            state = PipelineState(raw_input="Analyze epistemological warrant and empirical verification")
+            state = PipelineState(
+                raw_input="Analyze epistemological warrant and empirical verification"
+            )
             parser.execute(state)
 
             # Should fall back cleanly to local GeometricBridge and produce valid coordinates

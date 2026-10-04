@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+
 import numpy as np
 
 from advanced_prompting_engine.graph.schema import ALL_FACES, FACE_PHASES
@@ -22,8 +23,8 @@ class CloudSemanticBridge:
         self._face_centroids: np.ndarray | None = None  # (12, D)
         self._faces: list[str] = list(ALL_FACES)
         self._axis_directions: np.ndarray | None = None  # (24, D)
-        self._cal_low: np.ndarray | None = None          # (24,)
-        self._cal_high: np.ndarray | None = None         # (24,)
+        self._cal_low: np.ndarray | None = None  # (24,)
+        self._cal_high: np.ndarray | None = None  # (24,)
         self._phase_centroids: np.ndarray | None = None  # (3, D)
         self._phase_names: list[str] = ["comprehension", "evaluation", "application"]
         self._provider: str = ""
@@ -62,7 +63,11 @@ class CloudSemanticBridge:
                 break
 
         if npz_path is None:
-            logger.debug("Cloud anchor file not found for provider %s (%dd)", provider, dimensions)
+            logger.debug(
+                "Cloud anchor file not found for provider %s (%dd)",
+                provider,
+                dimensions,
+            )
             self._is_loaded = False
             return False
 
@@ -126,7 +131,9 @@ class CloudSemanticBridge:
             result[face] = phase_map.get(p, 0.5)
         return result
 
-    def axis_projection(self, intent_vector: np.ndarray, face: str, axis: str) -> tuple[float, float]:
+    def axis_projection(
+        self, intent_vector: np.ndarray, face: str, axis: str
+    ) -> tuple[float, float]:
         """Project intent vector onto high-pole/low-pole axis direction.
 
         Returns:

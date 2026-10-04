@@ -143,9 +143,9 @@ For precise control, pass a coordinate directly:
 
 ```python
 coordinate = {
-    "ontology": {"x": 0, "y": 0, "weight": 1.0},      # corner: particular + static
-    "ethics": {"x": 0, "y": 11, "weight": 0.9},         # corner: deontological + act
-    "methodology": {"x": 0, "y": 0, "weight": 0.8},     # corner: analytic + deductive
+    "ontology": {"x": 0, "y": 0, "weight": 1.0},  # corner: particular + static
+    "ethics": {"x": 0, "y": 11, "weight": 0.9},  # corner: deontological + act
+    "methodology": {"x": 0, "y": 0, "weight": 0.8},  # corner: analytic + deductive
     # ...all 12 faces with x (0-11), y (0-11), weight (0-1)
 }
 result = create_prompt_basis(coordinate=coordinate)

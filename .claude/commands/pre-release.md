@@ -51,10 +51,14 @@ from advanced_prompting_engine.pipeline.runner import PipelineRunner
 
 nodes, edges = build_canonical_graph()
 G = nx.DiGraph()
-for n in nodes: G.add_node(n['id'], **n)
-for e in edges: G.add_edge(e['source_id'], e['target_id'], **e)
-ec = EmbeddingCache(); ec.initialize(G)
-tc = TfidfCache(); tc.initialize(G)
+for n in nodes:
+    G.add_node(n["id"], **n)
+for e in edges:
+    G.add_edge(e["source_id"], e["target_id"], **e)
+ec = EmbeddingCache()
+ec.initialize(G)
+tc = TfidfCache()
+tc.initialize(G)
 pipeline = PipelineRunner(G, GraphQueryLayer(G), ec, tc)
 result = pipeline.run("Test intent for release validation")
 ```

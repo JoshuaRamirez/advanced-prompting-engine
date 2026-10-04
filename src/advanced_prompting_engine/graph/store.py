@@ -10,9 +10,6 @@ import hashlib
 import json
 import os
 import sqlite3
-from pathlib import Path
-from typing import Any
-
 
 DEFAULT_DB_DIR = os.path.expanduser("~/.advanced-prompting-engine")
 DEFAULT_DB_NAME = "graph.db"
@@ -176,10 +173,7 @@ class SqliteStore:
         c = self.conn
         c.executemany(
             "INSERT INTO canonical_nodes (id, type, tier, properties) VALUES (?, ?, ?, ?)",
-            [
-                (n["id"], n["type"], n.get("tier"), json.dumps(n))
-                for n in nodes
-            ],
+            [(n["id"], n["type"], n.get("tier"), json.dumps(n)) for n in nodes],
         )
 
     def insert_canonical_edges(self, edges: list[dict]):
@@ -187,10 +181,7 @@ class SqliteStore:
         c = self.conn
         c.executemany(
             "INSERT INTO canonical_edges (source_id, target_id, relation, properties) VALUES (?, ?, ?, ?)",
-            [
-                (e["source_id"], e["target_id"], e["relation"], json.dumps(e))
-                for e in edges
-            ],
+            [(e["source_id"], e["target_id"], e["relation"], json.dumps(e)) for e in edges],
         )
 
     def initialize_canonical(self, nodes: list[dict], edges: list[dict], version: str):
@@ -258,7 +249,12 @@ class SqliteStore:
     def insert_user_node(self, node: dict):
         self.conn.execute(
             "INSERT INTO user_nodes (id, type, tier, properties) VALUES (?, ?, ?, ?)",
-            (node["id"], node.get("type", "construct"), node.get("tier", 2), json.dumps(node)),
+            (
+                node["id"],
+                node.get("type", "construct"),
+                node.get("tier", 2),
+                json.dumps(node),
+            ),
         )
         self.conn.commit()
 
@@ -275,7 +271,13 @@ class SqliteStore:
             """INSERT INTO user_edges
                (source_id, target_id, relation, properties, contradicts_canonical)
                VALUES (?, ?, ?, ?, ?)""",
-            (source_id, target_id, relation, json.dumps(props), int(contradicts_canonical)),
+            (
+                source_id,
+                target_id,
+                relation,
+                json.dumps(props),
+                int(contradicts_canonical),
+            ),
         )
         self.conn.commit()
 
@@ -332,14 +334,16 @@ class SqliteStore:
             source_ok = self._node_exists(row["source_id"])
             target_ok = self._node_exists(row["target_id"])
             if not source_ok or not target_ok:
-                orphaned.append({
-                    "edge_id": row["id"],
-                    "source_id": row["source_id"],
-                    "source_ok": source_ok,
-                    "target_id": row["target_id"],
-                    "target_ok": target_ok,
-                    "relation": row["relation"],
-                })
+                orphaned.append(
+                    {
+                        "edge_id": row["id"],
+                        "source_id": row["source_id"],
+                        "source_ok": source_ok,
+                        "target_id": row["target_id"],
+                        "target_ok": target_ok,
+                        "relation": row["relation"],
+                    }
+                )
         return orphaned
 
     def migrate(self, nodes: list[dict], edges: list[dict], new_version: str) -> list[dict]:
@@ -400,9 +404,7 @@ class SqliteStore:
     @staticmethod
     def compute_checksum(nodes: list[dict], edges: list[dict]) -> str:
         node_ids = sorted(n["id"] for n in nodes)
-        edge_tuples = sorted(
-            (e["source_id"], e["target_id"], e["relation"]) for e in edges
-        )
+        edge_tuples = sorted((e["source_id"], e["target_id"], e["relation"]) for e in edges)
         combined = f"{len(nodes)}:{len(edges)}:{node_ids}:{edge_tuples}"
         return hashlib.sha256(combined.encode()).hexdigest()[:16]
 

@@ -11,6 +11,7 @@ import logging
 import urllib.error
 import urllib.parse
 import urllib.request
+
 import numpy as np
 
 from advanced_prompting_engine.providers.base import BaseEmbeddingProvider
@@ -64,9 +65,7 @@ class GeminiEmbeddingProvider(BaseEmbeddingProvider):
 
         payload = {
             "model": model_path,
-            "content": {
-                "parts": [{"text": clean_text}]
-            },
+            "content": {"parts": [{"text": clean_text}]},
             "taskType": "SEMANTIC_SIMILARITY",
         }
         # text-embedding-005 and newer support outputDimensionality

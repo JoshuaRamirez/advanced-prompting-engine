@@ -16,10 +16,7 @@ from advanced_prompting_engine.math.control_type import (
 
 def _coord(**weights: float) -> dict:
     """Build a coordinate dict mapping face -> {x, y, weight}."""
-    return {
-        face: {"x": 5, "y": 5, "weight": weights.get(face, 0.3)}
-        for face in ALL_FACES
-    }
+    return {face: {"x": 5, "y": 5, "weight": weights.get(face, 0.3)} for face in ALL_FACES}
 
 
 class TestFaceControlTypeSchema:
@@ -34,7 +31,13 @@ class TestFaceControlTypeSchema:
 
     def test_bias_set(self):
         bias = {f for f, t in FACE_CONTROL_TYPE.items() if t == "bias"}
-        assert bias == {"ethics", "axiology", "aesthetics", "hermeneutics", "heuristics"}
+        assert bias == {
+            "ethics",
+            "axiology",
+            "aesthetics",
+            "hermeneutics",
+            "heuristics",
+        }
 
     def test_mixed_set(self):
         mixed = {f for f, t in FACE_CONTROL_TYPE.items() if t == "mixed"}
@@ -67,10 +70,18 @@ class TestCompositionAggregation:
     def test_engineering_prompt_dominantly_structural(self):
         """Engineering pattern: semiotics/methodology/ontology/praxeology high."""
         coord = _coord(
-            semiotics=0.70, methodology=0.65, ontology=0.60, praxeology=0.50,
-            ethics=0.10, axiology=0.10, aesthetics=0.10,
-            hermeneutics=0.20, heuristics=0.20,
-            epistemology=0.40, phenomenology=0.20, teleology=0.25,
+            semiotics=0.70,
+            methodology=0.65,
+            ontology=0.60,
+            praxeology=0.50,
+            ethics=0.10,
+            axiology=0.10,
+            aesthetics=0.10,
+            hermeneutics=0.20,
+            heuristics=0.20,
+            epistemology=0.40,
+            phenomenology=0.20,
+            teleology=0.25,
         )
         result = compute_control_type_composition(coord)
         assert result["dominant_control_type"] == "structural"
@@ -80,9 +91,17 @@ class TestCompositionAggregation:
     def test_policy_prompt_dominantly_bias(self):
         """Policy / moral reasoning: ethics/axiology/hermeneutics high."""
         coord = _coord(
-            ethics=0.72, axiology=0.55, hermeneutics=0.50, heuristics=0.30,
-            semiotics=0.25, methodology=0.20, ontology=0.20, praxeology=0.20,
-            epistemology=0.30, phenomenology=0.20, teleology=0.40,
+            ethics=0.72,
+            axiology=0.55,
+            hermeneutics=0.50,
+            heuristics=0.30,
+            semiotics=0.25,
+            methodology=0.20,
+            ontology=0.20,
+            praxeology=0.20,
+            epistemology=0.30,
+            phenomenology=0.20,
+            teleology=0.40,
             aesthetics=0.15,
         )
         result = compute_control_type_composition(coord)
@@ -90,8 +109,12 @@ class TestCompositionAggregation:
 
     def test_shares_sum_to_one(self):
         coord = _coord(
-            semiotics=0.5, methodology=0.4, ethics=0.6, axiology=0.3,
-            epistemology=0.5, teleology=0.2,
+            semiotics=0.5,
+            methodology=0.4,
+            ethics=0.6,
+            axiology=0.3,
+            epistemology=0.5,
+            teleology=0.2,
         )
         result = compute_control_type_composition(coord)
         total = result["structural_share"] + result["bias_share"] + result["mixed_share"]
@@ -99,9 +122,18 @@ class TestCompositionAggregation:
 
     def test_weight_sums_correct(self):
         coord = _coord(
-            semiotics=0.4, methodology=0.3, ontology=0.2, praxeology=0.1,  # struct=1.0
-            ethics=0.5, axiology=0.5, aesthetics=0.0, hermeneutics=0.0, heuristics=0.0,  # bias=1.0
-            epistemology=0.3, phenomenology=0.4, teleology=0.3,  # mixed=1.0
+            semiotics=0.4,
+            methodology=0.3,
+            ontology=0.2,
+            praxeology=0.1,  # struct=1.0
+            ethics=0.5,
+            axiology=0.5,
+            aesthetics=0.0,
+            hermeneutics=0.0,
+            heuristics=0.0,  # bias=1.0
+            epistemology=0.3,
+            phenomenology=0.4,
+            teleology=0.3,  # mixed=1.0
         )
         result = compute_control_type_composition(coord)
         assert abs(result["structural_weight"] - 1.0) < 1e-4

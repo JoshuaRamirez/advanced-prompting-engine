@@ -137,8 +137,7 @@ class TestAxisProjection:
                         f"{face}.{axis}: '{low_label}'→{low_scalar:.3f} >= '{high_label}'→{high_scalar:.3f}"
                     )
         assert correct >= 20, (
-            f"Only {correct}/{total} axes show correct pole separation. "
-            f"Failures: {failures}"
+            f"Only {correct}/{total} axes show correct pole separation. Failures: {failures}"
         )
 
 
@@ -209,6 +208,7 @@ class TestGracefulDegradation:
 # Gap A: Phase weighting tests
 # ===================================================================
 
+
 class TestPhaseWeighting:
     """Validate phase_weighting returns well-formed, phase-sensitive results."""
 
@@ -256,6 +256,7 @@ class TestPhaseWeighting:
 # Gap B: Question position tests
 # ===================================================================
 
+
 class TestQuestionPosition:
     """Validate question_position returns valid grid coordinates or None."""
 
@@ -264,6 +265,7 @@ class TestQuestionPosition:
         if not bridge.has_question_data:
             pytest.skip("Question position data not loaded")
         from advanced_prompting_engine.graph.schema import GRID_SIZE
+
         result = bridge.question_position(["truth", "knowledge"], "ontology")
         if result is not None:
             x, y = result
@@ -291,6 +293,7 @@ class TestQuestionPosition:
 # Gap C: Disambiguation tests
 # ===================================================================
 
+
 class TestDisambiguation:
     """Validate contextual disambiguation changes face scores for polysemous words."""
 
@@ -310,8 +313,7 @@ class TestDisambiguation:
 
         # At least some face scores should differ when context is provided
         differences = sum(
-            1 for f in ALL_FACES
-            if abs(scores_with_context[f] - scores_without_context[f]) > 1e-6
+            1 for f in ALL_FACES if abs(scores_with_context[f] - scores_without_context[f]) > 1e-6
         )
         assert differences > 0, (
             f"Disambiguation for '{trigger}' with context {context_words} "

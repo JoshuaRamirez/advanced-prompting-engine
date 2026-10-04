@@ -18,10 +18,7 @@ def compute_graph_hash(G: nx.Graph) -> str:
     Does NOT change when: edge strengths change, node descriptions change.
     """
     node_part = str(sorted(G.nodes()))
-    edge_part = str(sorted(
-        (u, v, d.get("relation", ""))
-        for u, v, d in G.edges(data=True)
-    ))
+    edge_part = str(sorted((u, v, d.get("relation", "")) for u, v, d in G.edges(data=True)))
     combined = f"{len(G.nodes())}:{len(G.edges())}:{node_part}:{edge_part}"
     return hashlib.sha256(combined.encode()).hexdigest()[:16]
 

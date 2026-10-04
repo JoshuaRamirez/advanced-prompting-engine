@@ -8,7 +8,6 @@ Usage:
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -16,17 +15,22 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-from advanced_prompting_engine.providers.factory import get_embedding_provider
-from advanced_prompting_engine.pipeline.runner import PipelineRunner
+import networkx as nx
+
+from advanced_prompting_engine.cache.embedding import EmbeddingCache
+from advanced_prompting_engine.cache.tfidf import TfidfCache
 from advanced_prompting_engine.graph.canonical import build_canonical_graph
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.cache.tfidf import TfidfCache
-from advanced_prompting_engine.cache.embedding import EmbeddingCache
-import networkx as nx
+from advanced_prompting_engine.pipeline.runner import PipelineRunner
+from advanced_prompting_engine.providers.factory import get_embedding_provider
 
 
 def main():
-    test_intent = sys.argv[1] if len(sys.argv) > 1 else "Design an ethical framework for autonomous vehicle decision-making"
+    test_intent = (
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else "Design an ethical framework for autonomous vehicle decision-making"
+    )
 
     print("=" * 70)
     print("Advanced Prompting Engine — Live Cloud Embedding Test")
@@ -67,7 +71,9 @@ def main():
     coords = basis.get("coordinate", {})
     print(f"{'Face':<16} {'X':<4} {'Y':<4} {'Weight':<8} {'Confidence':<10}")
     print("-" * 46)
-    for face, entry in sorted(coords.items(), key=lambda item: item[1].get("weight", 0), reverse=True):
+    for face, entry in sorted(
+        coords.items(), key=lambda item: item[1].get("weight", 0), reverse=True
+    ):
         x = entry.get("x")
         y = entry.get("y")
         w = entry.get("weight", 0)
@@ -75,7 +81,10 @@ def main():
         print(f"{face:<16} {x:<4} {y:<4} {w:<8.3f} {c:<10.3f}")
 
     print("\nCentral Gem Coherence:", basis.get("central_gem", {}).get("coherence"))
-    print("Dominant Control Type:", basis.get("control_type_composition", {}).get("dominant_control_type"))
+    print(
+        "Dominant Control Type:",
+        basis.get("control_type_composition", {}).get("dominant_control_type"),
+    )
     print("=" * 70)
     print("Test completed successfully!")
 

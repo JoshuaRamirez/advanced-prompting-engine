@@ -11,11 +11,9 @@ from __future__ import annotations
 from advanced_prompting_engine.graph.grid import degree_label
 from advanced_prompting_engine.graph.schema import (
     ALL_FACES,
-    CUBE_PAIRS,
     FACE_DEFINITIONS,
     FACE_PHASES,
     GENERATES,
-    GRID_SIZE,
     PipelineState,
 )
 from advanced_prompting_engine.math.control_type import (
@@ -74,12 +72,14 @@ def _generate_guidance(
     dominant_dimensions = []
     for face, weight in dominant:
         cq = construction_questions.get(face, {})
-        dominant_dimensions.append({
-            "face": face,
-            "weight": round(weight, 2),
-            "question": cq.get("template", FACE_DEFINITIONS[face]["construction_template"]),
-            "position": cq.get("position_summary"),
-        })
+        dominant_dimensions.append(
+            {
+                "face": face,
+                "weight": round(weight, 2),
+                "question": cq.get("template", FACE_DEFINITIONS[face]["construction_template"]),
+                "position": cq.get("position_summary"),
+            }
+        )
 
     # Build neglected dimension entries with gap statements
     neglected_dimensions = []
@@ -89,11 +89,13 @@ def _generate_guidance(
         # and strip trailing punctuation so it reads naturally as a clause
         core_q_lower = core_q[0].lower() + core_q[1:] if core_q else core_q
         core_q_lower = core_q_lower.rstrip("?. ")
-        neglected_dimensions.append({
-            "face": face,
-            "weight": round(weight, 2),
-            "gap": f"Your intent does not address {core_q_lower}.",
-        })
+        neglected_dimensions.append(
+            {
+                "face": face,
+                "weight": round(weight, 2),
+                "gap": f"Your intent does not address {core_q_lower}.",
+            }
+        )
 
     # Find strongest harmonization pair
     strongest_resonance = {}
@@ -113,9 +115,7 @@ def _generate_guidance(
     # Build summary sentence
     dominant_names = [d["face"] for d in dominant_dimensions]
     neglected_names = [n["face"] for n in neglected_dimensions]
-    summary_parts = [
-        f"This intent is primarily grounded in {', '.join(dominant_names)}."
-    ]
+    summary_parts = [f"This intent is primarily grounded in {', '.join(dominant_names)}."]
     if neglected_names:
         summary_parts.append(
             f" It does not address {' or '.join(neglected_names)}"
@@ -151,50 +151,52 @@ class ConstructionBridge:
             if not constructs:
                 continue
             primary = constructs[0]
-            opp = self._query.get_spectrum_opposite(
-                face, primary.get("x", 0), primary.get("y", 0)
-            )
+            opp = self._query.get_spectrum_opposite(face, primary.get("x", 0), primary.get("y", 0))
             if opp:
-                spectrum_opposites.append({
-                    "face": face,
-                    "active": {
-                        "position": [primary.get("x"), primary.get("y")],
-                        "question": primary.get("question"),
-                    },
-                    "opposite": {
-                        "position": [opp.get("x"), opp.get("y")],
-                        "question": opp.get("question"),
-                    },
-                })
+                spectrum_opposites.append(
+                    {
+                        "face": face,
+                        "active": {
+                            "position": [primary.get("x"), primary.get("y")],
+                            "question": primary.get("question"),
+                        },
+                        "opposite": {
+                            "position": [opp.get("x"), opp.get("y")],
+                            "question": opp.get("question"),
+                        },
+                    }
+                )
 
         # Structural profile
         edge_count = sum(
-            1 for f, cs in active.items() for c in cs
+            1
+            for f, cs in active.items()
+            for c in cs
             if c.get("classification") in ("corner", "midpoint", "edge")
         )
         center_count = sum(
-            1 for f, cs in active.items() for c in cs
-            if c.get("classification") == "center"
+            1 for f, cs in active.items() for c in cs if c.get("classification") == "center"
         )
         total = edge_count + center_count
         edge_ratio = edge_count / max(total, 1)
-        mean_potency = (
-            sum(c.get("potency", 0.6) for f, cs in active.items() for c in cs)
-            / max(total, 1)
+        mean_potency = sum(c.get("potency", 0.6) for f, cs in active.items() for c in cs) / max(
+            total, 1
         )
 
         # Generative combinations
         generatives = []
         all_active_ids = [c["id"] for cs in active.values() for c in cs]
         for i, a_id in enumerate(all_active_ids):
-            for b_id in all_active_ids[i + 1:]:
+            for b_id in all_active_ids[i + 1 :]:
                 for u, v in [(a_id, b_id), (b_id, a_id)]:
                     if G.has_edge(u, v) and G.edges[u, v].get("relation") == GENERATES:
-                        generatives.append({
-                            "constructs": [a_id, b_id],
-                            "source": "declared",
-                            "quality": G.edges[u, v].get("quality", ""),
-                        })
+                        generatives.append(
+                            {
+                                "constructs": [a_id, b_id],
+                                "source": "declared",
+                                "quality": G.edges[u, v].get("quality", ""),
+                            }
+                        )
                         break
 
         # Construction questions
@@ -216,23 +218,23 @@ class ConstructionBridge:
 
             # Tension note
             positional_tensions = tensions.get("positional", [])
-            face_tensions = [
-                t for t in positional_tensions
-                if face in t.get("faces", [])
-            ]
+            face_tensions = [t for t in positional_tensions if face in t.get("faces", [])]
             tension_note = (
                 f"{len(face_tensions)} positional tension(s) involving this face"
-                if face_tensions else None
+                if face_tensions
+                else None
             )
 
             # Generative note
             face_gens = [
-                g for g in generatives
+                g
+                for g in generatives
                 if any(c.split(".")[0] == face for c in g.get("constructs", []))
             ]
             generative_note = (
                 f"{len(face_gens)} generative combination(s) involving this face"
-                if face_gens else None
+                if face_gens
+                else None
             )
 
             # Sub-dimensional interpretation (mechanically derived via degree_label)

@@ -29,18 +29,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
-from build_semantic_bridge import POLE_SYNONYMS  # noqa: E402
+from build_semantic_bridge import POLE_SYNONYMS
 
 # Configuration
-MIN_ZIPF = 2.5       # Drop words rarer than this (roughly top 50K English)
+MIN_ZIPF = 2.5  # Drop words rarer than this (roughly top 50K English)
 MAX_CANDIDATES = 12  # Top-N proposals per pole
 
 OUTPUT_PATH = (
-    PROJECT_ROOT
-    / "Documentation"
-    / "Temporary"
-    / "Execution"
-    / "pole_synonym_proposals.json"
+    PROJECT_ROOT / "Documentation" / "Temporary" / "Execution" / "pole_synonym_proposals.json"
 )
 
 
@@ -48,6 +44,7 @@ def _load_wordnet():
     """Load NLTK WordNet, printing a helpful message if not installed."""
     try:
         from nltk.corpus import wordnet as wn
+
         # Trigger load to force LookupError if data missing
         _ = wn.synsets("test")
         return wn
@@ -109,10 +106,7 @@ def propose():
 
         proposals[pole_word] = {
             "existing": list(existing_synonyms),
-            "proposed": [
-                {"word": w, "zipf": round(z, 2), "source": "wordnet"}
-                for w, z in top
-            ],
+            "proposed": [{"word": w, "zipf": round(z, 2), "source": "wordnet"} for w, z in top],
             "wordnet_antonyms": sorted(ants - existing)[:10],
         }
 

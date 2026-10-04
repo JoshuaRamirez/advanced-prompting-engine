@@ -3,8 +3,8 @@
 import json
 import urllib.error
 from unittest import mock
+
 import numpy as np
-import pytest
 
 from advanced_prompting_engine.providers.openai import OpenAIEmbeddingProvider
 
@@ -31,11 +31,13 @@ class TestOpenAIEmbeddingProvider:
     def test_successful_embedding(self):
         p = OpenAIEmbeddingProvider(api_key="sk-test-key", dimensions=3072)
         mock_vec = [0.1] * 3072
-        mock_response_data = json.dumps({
-            "object": "list",
-            "data": [{"object": "embedding", "index": 0, "embedding": mock_vec}],
-            "model": "text-embedding-3-large",
-        }).encode("utf-8")
+        mock_response_data = json.dumps(
+            {
+                "object": "list",
+                "data": [{"object": "embedding", "index": 0, "embedding": mock_vec}],
+                "model": "text-embedding-3-large",
+            }
+        ).encode("utf-8")
 
         mock_resp = mock.MagicMock()
         mock_resp.status = 200
@@ -52,7 +54,9 @@ class TestOpenAIEmbeddingProvider:
 
     def test_http_error_graceful_fallback(self):
         p = OpenAIEmbeddingProvider(api_key="sk-test-key")
-        err = urllib.error.HTTPError("https://api.openai.com/v1/embeddings", 401, "Unauthorized", {}, None)
+        err = urllib.error.HTTPError(
+            "https://api.openai.com/v1/embeddings", 401, "Unauthorized", {}, None
+        )
 
         with mock.patch("urllib.request.urlopen", side_effect=err):
             vec = p.embed_text("Test prompt")
@@ -66,6 +70,9 @@ class TestOpenAIEmbeddingProvider:
 
     def test_connection_error_graceful_fallback(self):
         p = OpenAIEmbeddingProvider(api_key="sk-test-key")
-        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("Network unreachable")):
+        with mock.patch(
+            "urllib.request.urlopen",
+            side_effect=urllib.error.URLError("Network unreachable"),
+        ):
             vec = p.embed_text("Test prompt")
             assert vec is None

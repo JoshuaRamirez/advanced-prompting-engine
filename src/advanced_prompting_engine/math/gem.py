@@ -17,7 +17,6 @@ import numpy as np
 from advanced_prompting_engine.graph.schema import GRID_SIZE, NexusTier
 from advanced_prompting_engine.math.tension import positional_distance
 
-
 # Paired gems get a resonance bonus — they're designed to harmonize.
 TIER_GEM_MODIFIERS: dict[str, float] = {
     NexusTier.PAIRED.value: 1.3,
@@ -96,7 +95,7 @@ def _positional_correspondence(
     for sc in source_constructs:
         for tc in target_constructs:
             dist = positional_distance(sc["x"], sc["y"], tc["x"], tc["y"])
-            total += (1.0 - dist)
+            total += 1.0 - dist
             count += 1
 
     return total / max(count, 1)

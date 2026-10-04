@@ -1,7 +1,7 @@
 """Tests for harmonization scoring — paired face resonance (v2)
 with directional resonance added in v4 (ADR-014)."""
 
-from advanced_prompting_engine.graph.schema import CUBE_PAIRS, CUBE_PAIR_DIRECTIONS
+from advanced_prompting_engine.graph.schema import CUBE_PAIR_DIRECTIONS, CUBE_PAIRS
 from advanced_prompting_engine.math.harmonization import compute_harmonization
 
 
@@ -27,11 +27,16 @@ class TestComputeHarmonization:
                 {"id": "praxeology.3_3", "x": 3, "y": 3, "potency": 1.0},
             ],
             # Other faces empty
-            "epistemology": [], "methodology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
-            "semiotics": [], "hermeneutics": [],
+            "epistemology": [],
+            "methodology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
+            "semiotics": [],
+            "hermeneutics": [],
         }
         results = compute_harmonization(active)
         onto_prax = next(r for r in results if r["pair"] == ["ontology", "praxeology"])
@@ -43,11 +48,16 @@ class TestComputeHarmonization:
         active = {
             "ontology": [{"id": "ontology.0_0", "x": 0, "y": 0, "potency": 1.0}],
             "praxeology": [{"id": "praxeology.11_11", "x": 11, "y": 11, "potency": 1.0}],
-            "epistemology": [], "methodology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
-            "semiotics": [], "hermeneutics": [],
+            "epistemology": [],
+            "methodology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
+            "semiotics": [],
+            "hermeneutics": [],
         }
         results = compute_harmonization(active)
         onto_prax = next(r for r in results if r["pair"] == ["ontology", "praxeology"])
@@ -59,11 +69,16 @@ class TestComputeHarmonization:
         active = {
             "ontology": [{"id": "ontology.5_5", "x": 5, "y": 5, "potency": 1.0}],
             "praxeology": [],  # empty paired face
-            "epistemology": [], "methodology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
-            "semiotics": [], "hermeneutics": [],
+            "epistemology": [],
+            "methodology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
+            "semiotics": [],
+            "hermeneutics": [],
         }
         results = compute_harmonization(active)
         onto_prax = next(r for r in results if r["pair"] == ["ontology", "praxeology"])
@@ -84,11 +99,16 @@ class TestComputeHarmonization:
         active_small = {
             "epistemology": [{"id": "epistemology.5_5", "x": 5, "y": 5, "potency": 0.5}],
             "methodology": [{"id": "methodology.5_5", "x": 5, "y": 5, "potency": 0.5}],
-            "ontology": [], "praxeology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
-            "semiotics": [], "hermeneutics": [],
+            "ontology": [],
+            "praxeology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
+            "semiotics": [],
+            "hermeneutics": [],
         }
         active_large = {
             "epistemology": [
@@ -101,11 +121,16 @@ class TestComputeHarmonization:
                 {"id": "methodology.3_3", "x": 3, "y": 3, "potency": 1.0},
                 {"id": "methodology.7_7", "x": 7, "y": 7, "potency": 1.0},
             ],
-            "ontology": [], "praxeology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
-            "semiotics": [], "hermeneutics": [],
+            "ontology": [],
+            "praxeology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
+            "semiotics": [],
+            "hermeneutics": [],
         }
         results_small = compute_harmonization(active_small)
         results_large = compute_harmonization(active_large)
@@ -120,11 +145,16 @@ class TestComputeHarmonization:
         active_thin = {
             "semiotics": [{"id": "semiotics.5_5", "x": 5, "y": 5, "potency": 0.6}],
             "hermeneutics": [{"id": "hermeneutics.5_5", "x": 5, "y": 5, "potency": 0.6}],
-            "ontology": [], "praxeology": [],
-            "epistemology": [], "methodology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
+            "ontology": [],
+            "praxeology": [],
+            "epistemology": [],
+            "methodology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
         }
         # High alignment, higher coverage (3 points each, same positions)
         active_thick = {
@@ -138,11 +168,16 @@ class TestComputeHarmonization:
                 {"id": "hermeneutics.3_3", "x": 3, "y": 3, "potency": 1.0},
                 {"id": "hermeneutics.8_8", "x": 8, "y": 8, "potency": 1.0},
             ],
-            "ontology": [], "praxeology": [],
-            "epistemology": [], "methodology": [],
-            "axiology": [], "ethics": [],
-            "teleology": [], "heuristics": [],
-            "phenomenology": [], "aesthetics": [],
+            "ontology": [],
+            "praxeology": [],
+            "epistemology": [],
+            "methodology": [],
+            "axiology": [],
+            "ethics": [],
+            "teleology": [],
+            "heuristics": [],
+            "phenomenology": [],
+            "aesthetics": [],
         }
         thin = compute_harmonization(active_thin)
         thick = compute_harmonization(active_thick)
@@ -154,6 +189,7 @@ class TestComputeHarmonization:
 # ---------------------------------------------------------------------------
 # Directional resonance tests (ADR-014, v4 of face-importance-ranking report)
 # ---------------------------------------------------------------------------
+
 
 def _empty_faces() -> dict:
     """Return an all-faces-empty active_constructs dict."""
@@ -178,7 +214,9 @@ class TestCubePairDirections:
             a_grounds = CUBE_PAIR_DIRECTIONS.get(face_a) == face_b
             b_grounds = CUBE_PAIR_DIRECTIONS.get(face_b) == face_a
             assert a_grounds or b_grounds, f"No direction for pair ({face_a}, {face_b})"
-            assert not (a_grounds and b_grounds), f"Circular direction for pair ({face_a}, {face_b})"
+            assert not (a_grounds and b_grounds), (
+                f"Circular direction for pair ({face_a}, {face_b})"
+            )
 
     def test_known_groundings(self):
         """Spot-check known grounding directions per the report."""
@@ -245,10 +283,7 @@ class TestDirectionalResonance:
         """
         active = _empty_faces()
         # Dense ontology, sparse but aligned praxeology
-        active["ontology"] = [
-            {"id": f"o{i}", "x": i, "y": i, "potency": 0.8}
-            for i in range(2, 10)
-        ]
+        active["ontology"] = [{"id": f"o{i}", "x": i, "y": i, "potency": 0.8} for i in range(2, 10)]
         active["praxeology"] = [
             {"id": "p1", "x": 5, "y": 5, "potency": 0.6},
         ]

@@ -35,8 +35,12 @@ def positional_distance(x1: int, y1: int, x2: int, y2: int) -> float:
 
 
 def positional_tension(
-    x1: int, y1: int, potency1: float,
-    x2: int, y2: int, potency2: float,
+    x1: int,
+    y1: int,
+    potency1: float,
+    x2: int,
+    y2: int,
+    potency2: float,
     cube_tier: str,
 ) -> float:
     """Compute tension between two points on different faces.
@@ -63,27 +67,35 @@ def compute_tensions(
     tensions = []
 
     for i, face_a in enumerate(faces):
-        for face_b in faces[i + 1:]:
+        for face_b in faces[i + 1 :]:
             tier_key = (face_a, face_b)
-            tier = nexus_tiers.get(tier_key, nexus_tiers.get((face_b, face_a), NexusTier.ADJACENT.value))
+            tier = nexus_tiers.get(
+                tier_key, nexus_tiers.get((face_b, face_a), NexusTier.ADJACENT.value)
+            )
 
             for ca in active_constructs[face_a]:
                 for cb in active_constructs[face_b]:
                     t = positional_tension(
-                        ca["x"], ca["y"], ca.get("effective_potency", ca["potency"]),
-                        cb["x"], cb["y"], cb.get("effective_potency", cb["potency"]),
+                        ca["x"],
+                        ca["y"],
+                        ca.get("effective_potency", ca["potency"]),
+                        cb["x"],
+                        cb["y"],
+                        cb.get("effective_potency", cb["potency"]),
                         tier,
                     )
                     if t >= 0.01:
-                        tensions.append({
-                            "between": [ca["id"], cb["id"]],
-                            "faces": [face_a, face_b],
-                            "magnitude": t,
-                            "cube_tier": tier,
-                            "positional_distance": positional_distance(
-                                ca["x"], ca["y"], cb["x"], cb["y"]
-                            ),
-                        })
+                        tensions.append(
+                            {
+                                "between": [ca["id"], cb["id"]],
+                                "faces": [face_a, face_b],
+                                "magnitude": t,
+                                "cube_tier": tier,
+                                "positional_distance": positional_distance(
+                                    ca["x"], ca["y"], cb["x"], cb["y"]
+                                ),
+                            }
+                        )
 
     total = sum(t["magnitude"] for t in tensions)
 
@@ -120,11 +132,13 @@ def compute_spectrum_tensions(
                 seen.add(pair)
                 opp_potency = G.nodes[neighbor].get("potency", 0.6)
                 mag = 0.6 * c["potency"] * opp_potency
-                spectrum_tensions.append({
-                    "active": c_id,
-                    "opposite": neighbor,
-                    "magnitude": mag,
-                    "type": "spectrum_geometric",
-                })
+                spectrum_tensions.append(
+                    {
+                        "active": c_id,
+                        "opposite": neighbor,
+                        "magnitude": mag,
+                        "type": "spectrum_geometric",
+                    }
+                )
 
     return spectrum_tensions

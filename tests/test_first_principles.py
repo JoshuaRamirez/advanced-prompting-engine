@@ -19,33 +19,46 @@ The principles are:
 12. Face equipoise (no face privileged)
 """
 
-import tempfile
-import os
-
 import networkx as nx
 import numpy as np
 import pytest
 
-from advanced_prompting_engine.graph.canonical import build_canonical_graph, BASE_QUESTIONS, NEXUS_CONTENT
-from advanced_prompting_engine.graph.schema import (
-    ALL_FACES, FACE_DEFINITIONS, GRID_SIZE, CUBE_PAIRS,
-    DOMAIN_REPLACEMENTS, FACE_PHASES, NexusTier,
-    SYMMETRIC_RELATIONS,
-)
-from advanced_prompting_engine.graph.grid import classify, potency, degree_label, potency_matrix
 from advanced_prompting_engine.cache.embedding import EmbeddingCache
 from advanced_prompting_engine.cache.tfidf import TfidfCache
+from advanced_prompting_engine.graph.canonical import (
+    BASE_QUESTIONS,
+    NEXUS_CONTENT,
+    build_canonical_graph,
+)
+from advanced_prompting_engine.graph.grid import (
+    classify,
+    degree_label,
+    potency,
+    potency_matrix,
+)
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.pipeline.runner import PipelineRunner
-from advanced_prompting_engine.math.tension import positional_distance, positional_tension
+from advanced_prompting_engine.graph.schema import (
+    ALL_FACES,
+    CUBE_PAIRS,
+    DOMAIN_REPLACEMENTS,
+    FACE_DEFINITIONS,
+    FACE_PHASES,
+    GRID_SIZE,
+    SYMMETRIC_RELATIONS,
+    NexusTier,
+)
 from advanced_prompting_engine.math.gem import compute_gem
 from advanced_prompting_engine.math.harmonization import compute_harmonization
-from advanced_prompting_engine.math.spoke import compute_spoke_shape, compute_central_gem
-
+from advanced_prompting_engine.math.tension import (
+    positional_distance,
+    positional_tension,
+)
+from advanced_prompting_engine.pipeline.runner import PipelineRunner
 
 # ---------------------------------------------------------------------------
 # Shared fixture: build the full engine once for all tests
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def engine():
@@ -60,7 +73,8 @@ def engine():
     for e in edges:
         if e.get("relation") in SYMMETRIC_RELATIONS:
             G.add_edge(
-                e["target_id"], e["source_id"],
+                e["target_id"],
+                e["source_id"],
                 **{k: v for k, v in e.items() if k not in ("source_id", "target_id")},
                 source_id=e["target_id"],
                 target_id=e["source_id"],
@@ -77,6 +91,7 @@ def engine():
 # ===================================================================
 # PRINCIPLE 1: Position determines meaning
 # ===================================================================
+
 
 class TestPositionDeterminesMeaning:
     """Same coordinates on the same face must always produce the same construct."""
@@ -98,7 +113,11 @@ class TestPositionDeterminesMeaning:
         c2 = engine["query"].get_construct("ethics", 5, 5)
         assert c1["question"] != c2["question"]
         assert "ontological" in c1["question"].lower() or "exist" in c1["question"].lower()
-        assert "ethic" in c2["question"].lower() or "moral" in c2["question"].lower() or "obligation" in c2["question"].lower()
+        assert (
+            "ethic" in c2["question"].lower()
+            or "moral" in c2["question"].lower()
+            or "obligation" in c2["question"].lower()
+        )
 
     def test_every_position_has_a_construct(self, engine):
         """All 144 positions on every face must have a construct."""
@@ -112,6 +131,7 @@ class TestPositionDeterminesMeaning:
 # ===================================================================
 # PRINCIPLE 2: Polarity convention
 # ===================================================================
+
 
 class TestPolarityConvention:
     """Low (0) = constrained/foundational, high (11) = expansive/exploratory."""
@@ -128,7 +148,9 @@ class TestPolarityConvention:
     def test_polarity_monotonic(self):
         """Moving from 0→11 on any axis must transition from low to high labels."""
         defn = FACE_DEFINITIONS["ontology"]
-        labels = [degree_label(i, defn["x_axis_low"], defn["x_axis_high"]) for i in range(GRID_SIZE)]
+        labels = [
+            degree_label(i, defn["x_axis_low"], defn["x_axis_high"]) for i in range(GRID_SIZE)
+        ]
         # First label contains low, last contains high
         assert defn["x_axis_low"] in labels[0]
         assert defn["x_axis_high"] in labels[-1]
@@ -150,6 +172,7 @@ class TestPolarityConvention:
 # PRINCIPLE 3: Potency hierarchy
 # ===================================================================
 
+
 class TestPotencyHierarchy:
     """Corner > midpoint > edge > center."""
 
@@ -165,7 +188,12 @@ class TestPotencyHierarchy:
         assert m.shape == (GRID_SIZE, GRID_SIZE)
 
     def test_all_corners_equal_potency(self):
-        corners = [(0, 0), (GRID_SIZE-1, 0), (0, GRID_SIZE-1), (GRID_SIZE-1, GRID_SIZE-1)]
+        corners = [
+            (0, 0),
+            (GRID_SIZE - 1, 0),
+            (0, GRID_SIZE - 1),
+            (GRID_SIZE - 1, GRID_SIZE - 1),
+        ]
         potencies = [potency(x, y) for x, y in corners]
         assert len(set(potencies)) == 1, "All corners must have equal potency"
 
@@ -178,30 +206,36 @@ class TestPotencyHierarchy:
 # PRINCIPLE 4: Edge encapsulates center
 # ===================================================================
 
+
 class TestEdgeEncapsulatesCenter:
     """44 edge points bound 100 center points. Edge points have higher potency."""
 
     def test_edge_count(self):
         edge_count = sum(
-            1 for x in range(GRID_SIZE) for y in range(GRID_SIZE)
+            1
+            for x in range(GRID_SIZE)
+            for y in range(GRID_SIZE)
             if classify(x, y) in ("corner", "midpoint", "edge")
         )
         assert edge_count == 44
 
     def test_center_count(self):
         center_count = sum(
-            1 for x in range(GRID_SIZE) for y in range(GRID_SIZE)
-            if classify(x, y) == "center"
+            1 for x in range(GRID_SIZE) for y in range(GRID_SIZE) if classify(x, y) == "center"
         )
         assert center_count == 100
 
     def test_every_edge_point_has_higher_potency_than_every_center(self):
         min_edge = min(
-            potency(x, y) for x in range(GRID_SIZE) for y in range(GRID_SIZE)
+            potency(x, y)
+            for x in range(GRID_SIZE)
+            for y in range(GRID_SIZE)
             if classify(x, y) in ("corner", "midpoint", "edge")
         )
         max_center = max(
-            potency(x, y) for x in range(GRID_SIZE) for y in range(GRID_SIZE)
+            potency(x, y)
+            for x in range(GRID_SIZE)
+            for y in range(GRID_SIZE)
             if classify(x, y) == "center"
         )
         assert min_edge > max_center
@@ -210,6 +244,7 @@ class TestEdgeEncapsulatesCenter:
 # ===================================================================
 # PRINCIPLE 5: Cube pairing produces harmonization
 # ===================================================================
+
 
 class TestCubePairing:
     """6 complementary pairs. Paired faces harmonize more than non-paired."""
@@ -232,7 +267,9 @@ class TestCubePairing:
         harmonization = compute_harmonization(constructs)
         for h in harmonization:
             # Same position → alignment should be 1.0
-            assert h["alignment"] == 1.0, f"Pair {h['pair']} should have perfect alignment at same position"
+            assert h["alignment"] == 1.0, (
+                f"Pair {h['pair']} should have perfect alignment at same position"
+            )
 
     def test_paired_faces_low_resonance_at_opposite_positions(self):
         """When paired faces activate at opposite positions, resonance drops."""
@@ -264,6 +301,7 @@ class TestCubePairing:
 # PRINCIPLE 6: Nexus stratification
 # ===================================================================
 
+
 class TestNexusStratification:
     """6 paired + 48 adjacent + 12 opposite = 66."""
 
@@ -278,6 +316,7 @@ class TestNexusStratification:
         nexus_nodes = [n for n in nodes if n.get("type") == "nexus"]
         tiers = [n.get("cube_tier") for n in nexus_nodes]
         from collections import Counter
+
         counts = Counter(tiers)
         # 132 directional: 12 paired + 96 adjacent + 24 opposite
         assert counts.get("paired", 0) == 12  # 6 pairs × 2 directions
@@ -293,8 +332,24 @@ class TestNexusStratification:
     def test_paired_gems_get_resonance_bonus(self):
         """Paired gems should have higher magnitude than equivalent opposite gems."""
         constructs = {
-            "ontology": [{"x": 5, "y": 5, "potency": 0.8, "effective_potency": 0.8, "id": "ontology.5_5"}],
-            "praxeology": [{"x": 5, "y": 5, "potency": 0.8, "effective_potency": 0.8, "id": "praxeology.5_5"}],
+            "ontology": [
+                {
+                    "x": 5,
+                    "y": 5,
+                    "potency": 0.8,
+                    "effective_potency": 0.8,
+                    "id": "ontology.5_5",
+                }
+            ],
+            "praxeology": [
+                {
+                    "x": 5,
+                    "y": 5,
+                    "potency": 0.8,
+                    "effective_potency": 0.8,
+                    "id": "praxeology.5_5",
+                }
+            ],
         }
         gem_paired = compute_gem("ontology", "praxeology", constructs, NexusTier.PAIRED.value)
         gem_opposite = compute_gem("ontology", "praxeology", constructs, NexusTier.OPPOSITE.value)
@@ -304,6 +359,7 @@ class TestNexusStratification:
 # ===================================================================
 # PRINCIPLE 7: Deductive cascade
 # ===================================================================
+
 
 class TestDeductiveCascade:
     """faces → nexi → gems → spokes → central gem. Each layer deduced from the one below."""
@@ -348,6 +404,7 @@ class TestDeductiveCascade:
 # PRINCIPLE 8: Positional correspondence
 # ===================================================================
 
+
 class TestPositionalCorrespondence:
     """Same position across faces = shared archetype. Opposite = tension."""
 
@@ -355,14 +412,16 @@ class TestPositionalCorrespondence:
         assert positional_distance(5, 5, 5, 5) == 0.0
 
     def test_opposite_position_max_distance(self):
-        assert positional_distance(0, 0, GRID_SIZE-1, GRID_SIZE-1) == pytest.approx(1.0)
+        assert positional_distance(0, 0, GRID_SIZE - 1, GRID_SIZE - 1) == pytest.approx(1.0)
 
     def test_same_position_low_tension(self):
         t = positional_tension(5, 5, 1.0, 5, 5, 1.0, NexusTier.ADJACENT.value)
         assert t == 0.0
 
     def test_opposite_position_high_tension(self):
-        t = positional_tension(0, 0, 1.0, GRID_SIZE-1, GRID_SIZE-1, 1.0, NexusTier.ADJACENT.value)
+        t = positional_tension(
+            0, 0, 1.0, GRID_SIZE - 1, GRID_SIZE - 1, 1.0, NexusTier.ADJACENT.value
+        )
         assert t == pytest.approx(1.0)  # max distance × potency × tier weight
 
     def test_all_corners_share_archetype(self, engine):
@@ -376,14 +435,48 @@ class TestPositionalCorrespondence:
         """Gems where both faces activate at same position should have higher magnitude
         than gems where faces activate at opposite positions."""
         constructs_same = {
-            "ontology": [{"x": 3, "y": 3, "potency": 0.8, "effective_potency": 0.8, "id": "o.3_3"}],
-            "epistemology": [{"x": 3, "y": 3, "potency": 0.8, "effective_potency": 0.8, "id": "e.3_3"}],
+            "ontology": [
+                {
+                    "x": 3,
+                    "y": 3,
+                    "potency": 0.8,
+                    "effective_potency": 0.8,
+                    "id": "o.3_3",
+                }
+            ],
+            "epistemology": [
+                {
+                    "x": 3,
+                    "y": 3,
+                    "potency": 0.8,
+                    "effective_potency": 0.8,
+                    "id": "e.3_3",
+                }
+            ],
         }
         constructs_opp = {
-            "ontology": [{"x": 0, "y": 0, "potency": 1.0, "effective_potency": 1.0, "id": "o.0_0"}],
-            "epistemology": [{"x": 11, "y": 11, "potency": 1.0, "effective_potency": 1.0, "id": "e.11_11"}],
+            "ontology": [
+                {
+                    "x": 0,
+                    "y": 0,
+                    "potency": 1.0,
+                    "effective_potency": 1.0,
+                    "id": "o.0_0",
+                }
+            ],
+            "epistemology": [
+                {
+                    "x": 11,
+                    "y": 11,
+                    "potency": 1.0,
+                    "effective_potency": 1.0,
+                    "id": "e.11_11",
+                }
+            ],
         }
-        gem_same = compute_gem("ontology", "epistemology", constructs_same, NexusTier.ADJACENT.value)
+        gem_same = compute_gem(
+            "ontology", "epistemology", constructs_same, NexusTier.ADJACENT.value
+        )
         gem_opp = compute_gem("ontology", "epistemology", constructs_opp, NexusTier.ADJACENT.value)
         assert gem_same["magnitude"] > gem_opp["magnitude"], (
             f"Same-position gem ({gem_same['magnitude']:.4f}) should exceed "
@@ -394,6 +487,7 @@ class TestPositionalCorrespondence:
 # ===================================================================
 # PRINCIPLE 9: Inference machinery (3 layers → meaning)
 # ===================================================================
+
 
 class TestInferenceMachinery:
     """Axes + polarity + sub-dimensions produce meaning at every coordinate."""
@@ -419,10 +513,14 @@ class TestInferenceMachinery:
         all_extremes = []
         for face in ALL_FACES:
             defn = FACE_DEFINITIONS[face]
-            all_extremes.extend([
-                defn["x_axis_low"], defn["x_axis_high"],
-                defn["y_axis_low"], defn["y_axis_high"],
-            ])
+            all_extremes.extend(
+                [
+                    defn["x_axis_low"],
+                    defn["x_axis_high"],
+                    defn["y_axis_low"],
+                    defn["y_axis_high"],
+                ]
+            )
         # Check for duplicates
         seen = set()
         duplicates = []
@@ -436,6 +534,7 @@ class TestInferenceMachinery:
 # ===================================================================
 # PRINCIPLE 10: Weight differentiation from intent
 # ===================================================================
+
 
 class TestWeightDifferentiation:
     """Different intents should activate different faces with different weights."""
@@ -464,8 +563,7 @@ class TestWeightDifferentiation:
         c2 = r2["coordinate"]
         # At least some faces should have different coordinates
         differences = sum(
-            1 for f in ALL_FACES
-            if c1[f]["x"] != c2[f]["x"] or c1[f]["y"] != c2[f]["y"]
+            1 for f in ALL_FACES if c1[f]["x"] != c2[f]["x"] or c1[f]["y"] != c2[f]["y"]
         )
         assert differences > 0, "Different intents should produce different coordinates"
 
@@ -483,13 +581,12 @@ class TestWeightDifferentiation:
 # PRINCIPLE 11: Meaning hierarchy in output
 # ===================================================================
 
+
 class TestMeaningHierarchy:
     """Output includes meaning_mechanism reflecting §6."""
 
     def test_corner_has_integration_mechanism(self, engine):
-        result = engine["pipeline"].run(
-            '{"ontology": {"x": 0, "y": 0, "weight": 1.0}}'
-        )
+        result = engine["pipeline"].run('{"ontology": {"x": 0, "y": 0, "weight": 1.0}}')
         # Run with coordinate instead
         coord = {f: {"x": 0, "y": 0, "weight": 1.0} for f in ALL_FACES}
         result = engine["pipeline"].run(coord)
@@ -525,6 +622,7 @@ class TestMeaningHierarchy:
 # PRINCIPLE 12: Face equipoise
 # ===================================================================
 
+
 class TestFaceEquipoise:
     """No face is structurally privileged. All have equal grid geometry."""
 
@@ -538,6 +636,7 @@ class TestFaceEquipoise:
         for face in ALL_FACES:
             constructs = engine["query"].list_constructs(face)
             from collections import Counter
+
             dist = Counter(c["classification"] for c in constructs)
             assert dist["corner"] == 4, f"{face}: {dist['corner']} corners"
             assert dist["midpoint"] == 8, f"{face}: {dist['midpoint']} midpoints"
@@ -553,8 +652,14 @@ class TestFaceEquipoise:
     def test_all_faces_have_sub_dimensions(self):
         for face in ALL_FACES:
             defn = FACE_DEFINITIONS[face]
-            for key in ["x_axis_low", "x_axis_high", "y_axis_low", "y_axis_high",
-                        "core_question", "construction_template"]:
+            for key in [
+                "x_axis_low",
+                "x_axis_high",
+                "y_axis_low",
+                "y_axis_high",
+                "core_question",
+                "construction_template",
+            ]:
                 assert key in defn, f"{face} missing {key}"
                 assert defn[key], f"{face} has empty {key}"
 
@@ -562,8 +667,7 @@ class TestFaceEquipoise:
         """12 faces connected by 11 PRECEDES edges forming a single chain."""
         G = engine["G"]
         precedes_edges = [
-            (u, v) for u, v, d in G.edges(data=True)
-            if d.get("relation") == "PRECEDES"
+            (u, v) for u, v, d in G.edges(data=True) if d.get("relation") == "PRECEDES"
         ]
         assert len(precedes_edges) == 11
 
@@ -571,6 +675,7 @@ class TestFaceEquipoise:
 # ===================================================================
 # PRINCIPLE 13: The 48 corners as balanced order
 # ===================================================================
+
 
 class TestCornersBalancedOrder:
     """48 corners (4 per face × 12) mechanically derived, all unique."""
@@ -581,9 +686,14 @@ class TestCornersBalancedOrder:
             defn = FACE_DEFINITIONS[face]
             corners = [
                 (0, 0, defn["x_axis_low"], defn["y_axis_low"]),
-                (GRID_SIZE-1, 0, defn["x_axis_high"], defn["y_axis_low"]),
-                (0, GRID_SIZE-1, defn["x_axis_low"], defn["y_axis_high"]),
-                (GRID_SIZE-1, GRID_SIZE-1, defn["x_axis_high"], defn["y_axis_high"]),
+                (GRID_SIZE - 1, 0, defn["x_axis_high"], defn["y_axis_low"]),
+                (0, GRID_SIZE - 1, defn["x_axis_low"], defn["y_axis_high"]),
+                (
+                    GRID_SIZE - 1,
+                    GRID_SIZE - 1,
+                    defn["x_axis_high"],
+                    defn["y_axis_high"],
+                ),
             ]
             for x, y, x_label, y_label in corners:
                 label = f"{x_label}-{y_label}"
@@ -605,6 +715,7 @@ class TestCornersBalancedOrder:
 # PRINCIPLE 14: Nexus content completeness
 # ===================================================================
 
+
 class TestNexusCompleteness:
     """66 unique nexus pairs, one for every face combination."""
 
@@ -614,12 +725,11 @@ class TestNexusCompleteness:
     def test_every_pair_covered(self):
         expected_pairs = set()
         for i, a in enumerate(ALL_FACES):
-            for b in ALL_FACES[i+1:]:
+            for b in ALL_FACES[i + 1 :]:
                 expected_pairs.add((a, b))
         actual_pairs = set(NEXUS_CONTENT.keys())
         assert expected_pairs == actual_pairs, (
-            f"Missing: {expected_pairs - actual_pairs}, "
-            f"Extra: {actual_pairs - expected_pairs}"
+            f"Missing: {expected_pairs - actual_pairs}, Extra: {actual_pairs - expected_pairs}"
         )
 
     def test_all_nexus_questions_are_bidirectional(self):
@@ -633,11 +743,13 @@ class TestNexusCompleteness:
 # PRINCIPLE 15: Spectrums as geometric oppositions
 # ===================================================================
 
+
 class TestSpectrums:
     """Spectrums are reflections: (x,y) ↔ (GRID_SIZE-1-x, GRID_SIZE-1-y)."""
 
     def test_spectrum_reflections(self, engine):
         from advanced_prompting_engine.graph.grid import generate_spectrums
+
         for face in ALL_FACES:
             spectrums = generate_spectrums(face)
             for _sid, a_id, b_id in spectrums:
@@ -648,6 +760,7 @@ class TestSpectrums:
 
     def test_22_spectrums_per_face(self):
         from advanced_prompting_engine.graph.grid import generate_spectrums
+
         for face in ALL_FACES:
             assert len(generate_spectrums(face)) == 22, f"{face} has wrong spectrum count"
 
@@ -656,29 +769,33 @@ class TestSpectrums:
 # INTEGRATION: Full round-trip with distinct intents
 # ===================================================================
 
+
 class TestFullRoundTrip:
     """Run diverse intents and verify the engine produces differentiated output."""
 
-    @pytest.mark.parametrize("intent,expected_strong_face", [
-        ("What is the fundamental nature of reality?", "ontology"),
-        ("How can we verify these claims are true?", "epistemology"),
-        ("What moral duties do we owe each other?", "ethics"),
-        ("What makes this design beautiful and elegant?", "aesthetics"),
-        ("What systematic method should we follow?", "methodology"),
-        ("How should we interpret this ambiguous text?", "hermeneutics"),
-    ])
+    @pytest.mark.parametrize(
+        "intent,expected_strong_face",
+        [
+            ("What is the fundamental nature of reality?", "ontology"),
+            ("How can we verify these claims are true?", "epistemology"),
+            ("What moral duties do we owe each other?", "ethics"),
+            ("What makes this design beautiful and elegant?", "aesthetics"),
+            ("What systematic method should we follow?", "methodology"),
+            ("How should we interpret this ambiguous text?", "hermeneutics"),
+        ],
+    )
     def test_intent_activates_expected_face(self, engine, intent, expected_strong_face):
         result = engine["pipeline"].run(intent)
         weights = {f: result["coordinate"][f]["weight"] for f in ALL_FACES}
         target_weight = weights[expected_strong_face]
         # Should be above the minimum weight (0.1)
         assert target_weight > 0.1, (
-            f"Intent '{intent}' should activate {expected_strong_face} "
-            f"(weight={target_weight:.3f})"
+            f"Intent '{intent}' should activate {expected_strong_face} (weight={target_weight:.3f})"
         )
 
     def test_compact_output_includes_all_v2_features(self, engine):
         from advanced_prompting_engine.tools.create_prompt_basis import _compact
+
         result = engine["pipeline"].run("Build something meaningful")
         compact = _compact(result)
         assert "coordinate" in compact

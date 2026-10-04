@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 
 
 def handle_create_prompt_basis(
-    pipeline: "PipelineRunner",
+    pipeline: PipelineRunner,
     intent: str | None = None,
     coordinate: dict | None = None,
     compact: bool = False,
@@ -72,7 +72,10 @@ def _compact(basis: dict) -> dict:
             for h in basis.get("harmonization_pairs", [])
         ],
         "spokes": {
-            b: {"classification": s.get("classification"), "strength": s.get("strength", 0)}
+            b: {
+                "classification": s.get("classification"),
+                "strength": s.get("strength", 0),
+            }
             for b, s in basis.get("spokes", {}).items()
         },
         "central_gem": basis.get("central_gem"),
@@ -101,20 +104,19 @@ def _focused(basis: dict) -> dict:
     construction_questions = basis.get("construction_questions", {})
 
     # Top 5 faces by weight
-    face_weights = [
-        (face, coordinate.get(face, {}).get("weight", 0.0))
-        for face in ALL_FACES
-    ]
+    face_weights = [(face, coordinate.get(face, {}).get("weight", 0.0)) for face in ALL_FACES]
     face_weights.sort(key=lambda fw: fw[1], reverse=True)
     top_faces = []
     for face, weight in face_weights[:5]:
         cq = construction_questions.get(face, {})
-        top_faces.append({
-            "face": face,
-            "weight": round(weight, 2),
-            "position_summary": cq.get("position_summary"),
-            "construction_question": cq.get("template"),
-        })
+        top_faces.append(
+            {
+                "face": face,
+                "weight": round(weight, 2),
+                "position_summary": cq.get("position_summary"),
+                "construction_question": cq.get("template"),
+            }
+        )
 
     return {
         "guidance": guidance,

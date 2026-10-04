@@ -19,7 +19,7 @@ _DIRECTIONS = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, 
 _MAX_COORD = GRID_SIZE - 1
 
 
-def stress_test(coordinate: dict, pipeline: "PipelineRunner") -> dict:
+def stress_test(coordinate: dict, pipeline: PipelineRunner) -> dict:
     """Perturb each axis to neighboring positions. Compare against baseline."""
     baseline = pipeline.run(coordinate)
     baseline_tension = baseline["tensions"]["total_magnitude"]
@@ -33,28 +33,36 @@ def stress_test(coordinate: dict, pipeline: "PipelineRunner") -> dict:
             nx_, ny = fx + dx, fy + dy
             if 0 <= nx_ <= _MAX_COORD and 0 <= ny <= _MAX_COORD and (nx_, ny) != (fx, fy):
                 modified = copy.deepcopy(coordinate)
-                modified[face] = {"x": nx_, "y": ny, "weight": coordinate[face]["weight"]}
-                perturbations.append({
-                    "face": face,
-                    "from": (fx, fy),
-                    "to": (nx_, ny),
-                    "coordinate": modified,
-                })
+                modified[face] = {
+                    "x": nx_,
+                    "y": ny,
+                    "weight": coordinate[face]["weight"],
+                }
+                perturbations.append(
+                    {
+                        "face": face,
+                        "from": (fx, fy),
+                        "to": (nx_, ny),
+                        "coordinate": modified,
+                    }
+                )
 
     results = []
     for p in perturbations:
         result = pipeline.run(p["coordinate"])
         tension_delta = result["tensions"]["total_magnitude"] - baseline_tension
         coherence_delta = result["central_gem"]["coherence"] - baseline_coherence
-        results.append({
-            "face": p["face"],
-            "from": p["from"],
-            "to": p["to"],
-            "tension_delta": tension_delta,
-            "coherence_delta": coherence_delta,
-            "new_tension": result["tensions"]["total_magnitude"],
-            "new_coherence": result["central_gem"]["coherence"],
-        })
+        results.append(
+            {
+                "face": p["face"],
+                "from": p["from"],
+                "to": p["to"],
+                "tension_delta": tension_delta,
+                "coherence_delta": coherence_delta,
+                "new_tension": result["tensions"]["total_magnitude"],
+                "new_coherence": result["central_gem"]["coherence"],
+            }
+        )
 
     breakpoints = [r for r in results if r["tension_delta"] > 0.1]
     improvements = [r for r in results if r["tension_delta"] < -0.1 or r["coherence_delta"] > 0.01]
@@ -69,9 +77,7 @@ def stress_test(coordinate: dict, pipeline: "PipelineRunner") -> dict:
     }
 
 
-def triangulate(
-    coord_a: dict, coord_b: dict, pipeline: "PipelineRunner", G
-) -> dict:
+def triangulate(coord_a: dict, coord_b: dict, pipeline: PipelineRunner, G) -> dict:
     """Run pipeline for two coordinates and compare results."""
     result_a = pipeline.run(coord_a)
     result_b = pipeline.run(coord_b)
@@ -89,12 +95,10 @@ def triangulate(
         intersection[face] = list(a_ids & b_ids)
 
     a_tensions = {
-        tuple(sorted(t["between"]))
-        for t in result_a.get("tensions", {}).get("positional", [])
+        tuple(sorted(t["between"])) for t in result_a.get("tensions", {}).get("positional", [])
     }
     b_tensions = {
-        tuple(sorted(t["between"]))
-        for t in result_b.get("tensions", {}).get("positional", [])
+        tuple(sorted(t["between"])) for t in result_b.get("tensions", {}).get("positional", [])
     }
     shared_tensions = [list(t) for t in a_tensions & b_tensions]
 
@@ -113,6 +117,7 @@ def triangulate(
     shared_faces = set(coord_a.keys()) & set(coord_b.keys())
     if shared_faces:
         import numpy as np
+
         dists = []
         for f in shared_faces:
             dx = coord_a[f]["x"] - coord_b[f]["x"]
@@ -133,7 +138,7 @@ def triangulate(
 
 
 def deepen(
-    basis: dict, pipeline: "PipelineRunner", G, tfidf_cache, targets: list | None = None
+    basis: dict, pipeline: PipelineRunner, G, tfidf_cache, targets: list | None = None
 ) -> dict:
     """Recursive gem condensation — overlay, semantic similarity, no overwrite."""
     if targets is None:
@@ -145,13 +150,18 @@ def deepen(
     condensation_metadata = []
     for target in targets:
         gem = target["gem"]
-        condensation_metadata.append({
-            "dest_id": f"{target['destination_face']}.{target['dest_x']}_{target['dest_y']}",
-            "source_nexus": gem["nexus"],
-            "magnitude": gem["magnitude"],
-            "source_faces": [gem["nexus"].split(".")[1], gem["nexus"].split(".")[2]],
-            "generation": basis.get("depth", 0) + 1,
-        })
+        condensation_metadata.append(
+            {
+                "dest_id": f"{target['destination_face']}.{target['dest_x']}_{target['dest_y']}",
+                "source_nexus": gem["nexus"],
+                "magnitude": gem["magnitude"],
+                "source_faces": [
+                    gem["nexus"].split(".")[1],
+                    gem["nexus"].split(".")[2],
+                ],
+                "generation": basis.get("depth", 0) + 1,
+            }
+        )
 
     new_coordinate = copy.deepcopy(basis["coordinate"])
     for target in targets:
@@ -189,15 +199,19 @@ def _auto_select_condensation_targets(basis: dict, G, tfidf_cache) -> list:
                 continue
 
             nexus_id = gem["nexus"]
-            nexus_content = G.nodes.get(nexus_id, {}).get("content", "") if nexus_id in G.nodes else ""
+            nexus_content = (
+                G.nodes.get(nexus_id, {}).get("content", "") if nexus_id in G.nodes else ""
+            )
 
             best_pos = None
             best_sim = -1.0
 
             for node_id, data in G.nodes(data=True):
-                if (data.get("face") != face
-                        or data.get("classification") != "center"
-                        or data.get("type") != "construct"):
+                if (
+                    data.get("face") != face
+                    or data.get("classification") != "center"
+                    or data.get("type") != "construct"
+                ):
                     continue
                 pos_key = (data.get("x"), data.get("y"))
                 if pos_key in used_positions:
@@ -208,13 +222,15 @@ def _auto_select_condensation_targets(basis: dict, G, tfidf_cache) -> list:
                     best_pos = (data.get("x"), data.get("y"))
 
             if best_pos:
-                targets.append({
-                    "gem": gem,
-                    "destination_face": face,
-                    "dest_x": best_pos[0],
-                    "dest_y": best_pos[1],
-                    "semantic_similarity": best_sim,
-                })
+                targets.append(
+                    {
+                        "gem": gem,
+                        "destination_face": face,
+                        "dest_x": best_pos[0],
+                        "dest_y": best_pos[1],
+                        "semantic_similarity": best_sim,
+                    }
+                )
                 used_faces.add(face)
                 used_positions.add(best_pos)
                 break

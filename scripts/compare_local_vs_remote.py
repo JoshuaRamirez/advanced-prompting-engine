@@ -22,21 +22,22 @@ import os
 import sys
 import time
 from pathlib import Path
+
 import networkx as nx
 
 # Ensure project root is in sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from advanced_prompting_engine.cache.embedding import EmbeddingCache
+from advanced_prompting_engine.cache.tfidf import TfidfCache
 from advanced_prompting_engine.graph.canonical import build_canonical_graph
 from advanced_prompting_engine.graph.query import GraphQueryLayer
-from advanced_prompting_engine.cache.tfidf import TfidfCache
-from advanced_prompting_engine.cache.embedding import EmbeddingCache
-from advanced_prompting_engine.math.semantic import GeometricBridge
 from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge
+from advanced_prompting_engine.math.semantic import GeometricBridge
+from advanced_prompting_engine.pipeline.runner import PipelineRunner
 from advanced_prompting_engine.providers.local import LocalEmbeddingProvider
 from advanced_prompting_engine.providers.openai import OpenAIEmbeddingProvider
-from advanced_prompting_engine.pipeline.runner import PipelineRunner
 
 # Tiered Prompt Length Benchmark Suite
 TIERED_BENCHMARK_CASES = [
@@ -175,7 +176,6 @@ TIERED_BENCHMARK_CASES = [
 ]
 
 
-
 def setup_engine(provider_name: str, api_key: str | None = None):
     """Setup pipeline runner with specific provider."""
     nodes, edges = build_canonical_graph()
@@ -194,7 +194,9 @@ def setup_engine(provider_name: str, api_key: str | None = None):
     geom_bridge.load()
 
     if provider_name == "openai":
-        provider = OpenAIEmbeddingProvider(api_key=api_key, model="text-embedding-3-large", dimensions=3072)
+        provider = OpenAIEmbeddingProvider(
+            api_key=api_key, model="text-embedding-3-large", dimensions=3072
+        )
         cloud_bridge = CloudSemanticBridge()
         cloud_bridge.load("openai", 3072)
     else:
@@ -214,7 +216,9 @@ def setup_engine(provider_name: str, api_key: str | None = None):
 
 def format_top_faces(basis: dict, top_k: int = 4) -> str:
     coords = basis.get("coordinate", {})
-    sorted_faces = sorted(coords.items(), key=lambda item: item[1].get("weight", 0), reverse=True)[:top_k]
+    sorted_faces = sorted(coords.items(), key=lambda item: item[1].get("weight", 0), reverse=True)[
+        :top_k
+    ]
     parts = []
     for face, val in sorted_faces:
         x, y, w = val.get("x"), val.get("y"), val.get("weight", 0)
@@ -245,11 +249,15 @@ def run_comparison(intent: str, title: str = "", openai_key: str | None = None):
     basis_remote = runner_remote.run(intent)
     remote_duration = (time.perf_counter() - t0) * 1000
 
-    print(f"\n{'Metric':<24} | {'Local (BGE 1024d offline)':<34} | {'Remote (OpenAI 3072d cloud)':<34}")
+    print(
+        f"\n{'Metric':<24} | {'Local (BGE 1024d offline)':<34} | {'Remote (OpenAI 3072d cloud)':<34}"
+    )
     print("-" * 98)
 
     # Latency
-    print(f"{'Execution Time':<24} | {f'{local_duration:.2f} ms':<34} | {f'{remote_duration:.2f} ms':<34}")
+    print(
+        f"{'Execution Time':<24} | {f'{local_duration:.2f} ms':<34} | {f'{remote_duration:.2f} ms':<34}"
+    )
 
     # Dominant Control Type
     loc_ctrl = basis_local.get("control_type_composition", {}).get("dominant_control_type", "N/A")
@@ -262,7 +270,9 @@ def run_comparison(intent: str, title: str = "", openai_key: str | None = None):
     print(f"{'Central Gem Coherence':<24} | {f'{loc_coh:.3f}':<34} | {f'{rem_coh:.3f}':<34}")
 
     # Top Activated Faces
-    print(f"{'Top Faces (x,y|weight)':<24} | {format_top_faces(basis_local, 4):<34} | {format_top_faces(basis_remote, 4):<34}")
+    print(
+        f"{'Top Faces (x,y|weight)':<24} | {format_top_faces(basis_local, 4):<34} | {format_top_faces(basis_remote, 4):<34}"
+    )
 
     # Harmonization Resonance (Top pair)
     loc_harm = basis_local.get("harmonization_pairs", [])
@@ -270,8 +280,16 @@ def run_comparison(intent: str, title: str = "", openai_key: str | None = None):
     top_loc_h = max(loc_harm, key=lambda h: h.get("resonance", 0)) if loc_harm else {}
     top_rem_h = max(rem_harm, key=lambda h: h.get("resonance", 0)) if rem_harm else {}
 
-    loc_h_str = f"{top_loc_h.get('pair', ['',''])[0][:4]}↔{top_loc_h.get('pair', ['',''])[1][:4]}: {top_loc_h.get('resonance', 0):.3f}" if top_loc_h else "N/A"
-    rem_h_str = f"{top_rem_h.get('pair', ['',''])[0][:4]}↔{top_rem_h.get('pair', ['',''])[1][:4]}: {top_rem_h.get('resonance', 0):.3f}" if top_rem_h else "N/A"
+    loc_h_str = (
+        f"{top_loc_h.get('pair', ['', ''])[0][:4]}↔{top_loc_h.get('pair', ['', ''])[1][:4]}: {top_loc_h.get('resonance', 0):.3f}"
+        if top_loc_h
+        else "N/A"
+    )
+    rem_h_str = (
+        f"{top_rem_h.get('pair', ['', ''])[0][:4]}↔{top_rem_h.get('pair', ['', ''])[1][:4]}: {top_rem_h.get('resonance', 0):.3f}"
+        if top_rem_h
+        else "N/A"
+    )
     print(f"{'Top Resonance Pair':<24} | {loc_h_str:<34} | {rem_h_str:<34}")
 
     # Directional Grounding
@@ -283,9 +301,21 @@ def run_comparison(intent: str, title: str = "", openai_key: str | None = None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare Local BGE vs Remote Cloud Embedding engine with prompt scaling.")
-    parser.add_argument("--intent", type=str, default=None, help="Custom prompt intent string to evaluate.")
-    parser.add_argument("--tier", type=int, default=None, help="Run specific prompt size tier (1, 2, 3, or 4).")
+    parser = argparse.ArgumentParser(
+        description="Compare Local BGE vs Remote Cloud Embedding engine with prompt scaling."
+    )
+    parser.add_argument(
+        "--intent",
+        type=str,
+        default=None,
+        help="Custom prompt intent string to evaluate.",
+    )
+    parser.add_argument(
+        "--tier",
+        type=int,
+        default=None,
+        help="Run specific prompt size tier (1, 2, 3, or 4).",
+    )
     args = parser.parse_args()
 
     openai_key = os.getenv("APE_OPENAI_API_KEY") or os.getenv("OPENAI_API_KEY")

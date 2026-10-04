@@ -2,7 +2,6 @@
 
 import os
 from unittest import mock
-import pytest
 
 from advanced_prompting_engine.providers.config import EmbeddingConfig
 

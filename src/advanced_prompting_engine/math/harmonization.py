@@ -16,8 +16,8 @@ from __future__ import annotations
 import numpy as np
 
 from advanced_prompting_engine.graph.schema import (
-    CUBE_PAIRS,
     CUBE_PAIR_DIRECTIONS,
+    CUBE_PAIRS,
     GRID_SIZE,
 )
 
@@ -57,16 +57,18 @@ def compute_harmonization(
             constructs_grounded = []
 
         if not constructs_a or not constructs_b:
-            results.append({
-                "pair": [face_a, face_b],
-                "resonance": 0.0,
-                "directional_resonance": 0.0,
-                "grounding_face": grounding_face,
-                "grounded_face": grounded_face,
-                "alignment": 0.0,
-                "coverage_a": 0.0,
-                "coverage_b": 0.0,
-            })
+            results.append(
+                {
+                    "pair": [face_a, face_b],
+                    "resonance": 0.0,
+                    "directional_resonance": 0.0,
+                    "grounding_face": grounding_face,
+                    "grounded_face": grounded_face,
+                    "alignment": 0.0,
+                    "coverage_a": 0.0,
+                    "coverage_b": 0.0,
+                }
+            )
             continue
 
         alignment = _positional_alignment(constructs_a, constructs_b)
@@ -89,22 +91,25 @@ def compute_harmonization(
         if grounding_face is not None and constructs_ground and constructs_grounded:
             coverage_ground = _activation_coverage(constructs_ground)
             alignment_g_to_g = _directional_alignment(
-                constructs_grounded, constructs_ground,
+                constructs_grounded,
+                constructs_ground,
             )
             directional_resonance = float(alignment_g_to_g * coverage_ground)
         else:
             directional_resonance = 0.0
 
-        results.append({
-            "pair": [face_a, face_b],
-            "resonance": float(resonance),
-            "directional_resonance": directional_resonance,
-            "grounding_face": grounding_face,
-            "grounded_face": grounded_face,
-            "alignment": float(alignment),
-            "coverage_a": float(coverage_a),
-            "coverage_b": float(coverage_b),
-        })
+        results.append(
+            {
+                "pair": [face_a, face_b],
+                "resonance": float(resonance),
+                "directional_resonance": directional_resonance,
+                "grounding_face": grounding_face,
+                "grounded_face": grounded_face,
+                "alignment": float(alignment),
+                "coverage_a": float(coverage_a),
+                "coverage_b": float(coverage_b),
+            }
+        )
 
     return results
 

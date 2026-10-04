@@ -15,10 +15,10 @@ orthogonal projection generator to produce well-conditioned test anchors.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path
+
 import numpy as np
 
 # Ensure project source is importable
@@ -27,12 +27,11 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from advanced_prompting_engine.graph.schema import (
     ALL_FACES,
-    FACE_DEFINITIONS,
-    FACE_PHASES,
     DOMAIN_REPLACEMENTS,
+    FACE_DEFINITIONS,
 )
-from advanced_prompting_engine.providers.openai import OpenAIEmbeddingProvider
 from advanced_prompting_engine.providers.gemini import GeminiEmbeddingProvider
+from advanced_prompting_engine.providers.openai import OpenAIEmbeddingProvider
 
 OUTPUT_DIR = PROJECT_ROOT / "src" / "advanced_prompting_engine" / "data"
 
@@ -45,7 +44,13 @@ POLE_SYNONYMS: dict[str, list[str]] = {
     "empirical": ["observed", "experimental", "measured", "evidence", "data"],
     "rational": ["logical", "reasoned", "deductive", "theoretical", "formal"],
     "certain": ["definite", "assured", "confident", "established", "proven"],
-    "provisional": ["tentative", "temporary", "conditional", "preliminary", "revisable"],
+    "provisional": [
+        "tentative",
+        "temporary",
+        "conditional",
+        "preliminary",
+        "revisable",
+    ],
     "absolute": ["unconditional", "invariant", "inherent", "intrinsic", "categorical"],
     "relative": ["conditional", "comparative", "dependent", "variable", "proportional"],
     "quantitative": ["measurable", "numerical", "counted", "metric", "statistical"],
@@ -67,7 +72,13 @@ POLE_SYNONYMS: dict[str, list[str]] = {
     "sensory": ["perceptual", "beautiful", "visual", "auditory", "tactile"],
     "conceptual": ["artistic", "creative", "imaginative", "symbolic", "expressive"],
     "individual": ["solo", "singular", "alone", "solitary", "unilateral"],
-    "coordinated": ["collaborative", "collective", "organized", "synchronized", "joint"],
+    "coordinated": [
+        "collaborative",
+        "collective",
+        "organized",
+        "synchronized",
+        "joint",
+    ],
     "reactive": ["responsive", "defensive", "adapting", "following", "passive"],
     "proactive": ["initiating", "anticipating", "planning", "leading", "forward"],
     "analytic": ["decomposing", "separating", "reductive", "dissecting", "breaking"],
@@ -130,7 +141,9 @@ def build_axis_texts() -> list[tuple[str, str, str]]:
             high_syns = ", ".join(POLE_SYNONYMS.get(high_label.lower(), [high_label]))
 
             low_text = f"{face} {axis_name}-axis low pole: {low_label}. Related terms: {low_syns}."
-            high_text = f"{face} {axis_name}-axis high pole: {high_label}. Related terms: {high_syns}."
+            high_text = (
+                f"{face} {axis_name}-axis high pole: {high_label}. Related terms: {high_syns}."
+            )
             axis_pairs.append((f"{face}_{axis_name}", low_text, high_text))
     return axis_pairs
 
@@ -232,7 +245,11 @@ def build_live_anchors(provider, dimensions: int) -> dict[str, np.ndarray] | Non
 
 def main():
     parser = argparse.ArgumentParser(description="Build cloud anchor artifacts for APE.")
-    parser.add_argument("--synthetic", action="store_true", help="Generate synthetic deterministic anchors without API calls.")
+    parser.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="Generate synthetic deterministic anchors without API calls.",
+    )
     args = parser.parse_args()
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -243,8 +260,12 @@ def main():
     data_openai = None
 
     if not args.synthetic and openai_key:
-        print("[Build] Found OpenAI API key — generating live anchors (text-embedding-3-large, 3072d)...")
-        provider = OpenAIEmbeddingProvider(api_key=openai_key, model="text-embedding-3-large", dimensions=3072)
+        print(
+            "[Build] Found OpenAI API key — generating live anchors (text-embedding-3-large, 3072d)..."
+        )
+        provider = OpenAIEmbeddingProvider(
+            api_key=openai_key, model="text-embedding-3-large", dimensions=3072
+        )
         data_openai = build_live_anchors(provider, 3072)
 
     if data_openai is None:
@@ -256,12 +277,20 @@ def main():
 
     # 2. Gemini 2048d
     gemini_target = OUTPUT_DIR / "cloud_anchors_gemini_2048.npz"
-    gemini_key = os.getenv("APE_GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    gemini_key = (
+        os.getenv("APE_GEMINI_API_KEY")
+        or os.getenv("GEMINI_API_KEY")
+        or os.getenv("GOOGLE_API_KEY")
+    )
     data_gemini = None
 
     if not args.synthetic and gemini_key:
-        print("[Build] Found Gemini API key — generating live anchors (text-embedding-005, 2048d)...")
-        provider = GeminiEmbeddingProvider(api_key=gemini_key, model="text-embedding-005", dimensions=2048)
+        print(
+            "[Build] Found Gemini API key — generating live anchors (text-embedding-005, 2048d)..."
+        )
+        provider = GeminiEmbeddingProvider(
+            api_key=gemini_key, model="text-embedding-005", dimensions=2048
+        )
         data_gemini = build_live_anchors(provider, 2048)
 
     if data_gemini is None:

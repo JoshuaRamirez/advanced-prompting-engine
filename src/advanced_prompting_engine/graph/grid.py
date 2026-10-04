@@ -18,6 +18,7 @@ _MID_POSITIONS = (GRID_SIZE // 2 - 1, GRID_SIZE // 2)  # (5, 6) for GRID_SIZE=12
 # Classification
 # ---------------------------------------------------------------------------
 
+
 def classify(x: int, y: int) -> str:
     """Classify a grid position by its structural role.
 
@@ -81,6 +82,7 @@ def potency_matrix() -> np.ndarray:
 # Spectrum generation
 # ---------------------------------------------------------------------------
 
+
 def generate_spectrums(face: str) -> list[tuple[str, str, str]]:
     """Generate all valid edge-to-edge reflection pairs for a face.
 
@@ -112,6 +114,7 @@ def generate_spectrums(face: str) -> list[tuple[str, str, str]]:
 # ---------------------------------------------------------------------------
 # Degree labeling
 # ---------------------------------------------------------------------------
+
 
 def degree_label(position: int, axis_low: str, axis_high: str) -> str:
     """Return the qualitative degree label for a position (0–_MAX_POS) on an axis.
@@ -148,6 +151,7 @@ def degree_label(position: int, axis_low: str, axis_high: str) -> str:
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
 
 def is_edge_point(x: int, y: int) -> bool:
     """True if position is on the grid perimeter (any edge classification).
