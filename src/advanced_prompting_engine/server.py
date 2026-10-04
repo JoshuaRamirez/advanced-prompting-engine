@@ -1,7 +1,12 @@
-"""MCP Server — registers tools, prompts, resources. Manages startup.
+"""MCP Server — the proactive ontological anchor of the prompting engine.
 
 Authoritative source: CONSTRUCT-v2.md, DESIGN.md.
-Startup: SQLite -> canonical data -> NetworkX graph -> caches -> pipeline -> MCP.
+
+Far beyond mere sequence execution, this server establishes the universal 
+epistemic state of the entire manifold at startup. It intentionally weaves 
+raw SQLite records into the live NetworkX topology, binds the semantic caches, 
+and holds the active PipelineRunner—acting as the unyielding coordinate center 
+that hosts all philosophical tools.
 """
 
 from __future__ import annotations
