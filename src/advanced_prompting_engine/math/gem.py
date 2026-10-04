@@ -1,10 +1,11 @@
-"""Gem magnitude computation — potency-weighted activation with cube tier modulation.
+"""Gem magnitude computation — deontologically constrained nexus activation.
 
 Authoritative source: CONSTRUCT-v2.md §9.3.
 
-v2 replaces v1's cross-face edge traversal with positional activation scoring.
-Gems are the condensed state of nexus interactions. Their magnitude reflects
-how strongly both faces are activated, modulated by the cube tier:
+v2 replaces arbitrary cross-face edge traversal with strict positional activation scoring.
+Gems are the condensed state of nexus interactions, bound by structural laws (ethics). 
+Their calculated magnitude (axiology) reflects how strongly both faces are activated, 
+strictly constrained by the unyielding topology of the cube tier:
 - Paired gems carry complementary resonance
 - Adjacent gems carry proximal interaction
 - Opposite gems carry maximal contrast
