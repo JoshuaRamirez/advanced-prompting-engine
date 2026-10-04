@@ -1,7 +1,11 @@
-"""Multi-pass orchestration — stress_test, triangulate, deepen.
+"""Multi-pass orchestration — an epistemic and heuristic stress-testing manifold.
 
 Authoritative source: CONSTRUCT-v2.md, DESIGN.md.
-These invoke the pipeline multiple times and compare results.
+
+By deliberately perturbing coordinates and forcing repeated graph traversals, 
+this orchestrator imposes a strict structural duty (ethics) to triangulate 
+truth. It refuses single-pass certainty, instead measuring the dialectical 
+stability of the prompt across adjacent ontological and epistemic boundaries.
 """
 
 from __future__ import annotations
