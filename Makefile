@@ -15,9 +15,17 @@ test: ## Run the test suite
 test-verbose: ## Run the test suite with verbose output
 	$(PYTHON) -m pytest -v
 
-lint: ## Syntax-check all source files
+test-cov: ## Run the test suite with coverage report
+	$(PYTHON) -m pytest --cov=src --cov-report=term-missing
+
+lint: ## Run ruff checks and syntax-check all source files
+	$(PYTHON) -m ruff check .
 	$(PYTHON) -m compileall src/ -q
 	$(PYTHON) -m compileall tests/ -q
+
+format: ## Auto-format source code using ruff
+	$(PYTHON) -m ruff format .
+	$(PYTHON) -m ruff check --fix .
 
 build: clean ## Build wheel and sdist
 	$(PYTHON) -m build

@@ -41,6 +41,8 @@ Changelog = "https://github.com/JoshuaRamirez/advanced-prompting-engine/blob/mai
 dev = [
     "pytest>=7.0",
     "pytest-asyncio>=0.21",
+    "pytest-cov>=4.0",
+    "ruff>=0.3.0",
 ]
 build = [
     # Build-time only — used by scripts/build_semantic_bridge.py to produce
@@ -66,3 +68,9 @@ packages = ["src/advanced_prompting_engine"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-ignore = ["BLE001", "RUF059", "PERF102", "PLW1510", "S110", "SIM117"]
