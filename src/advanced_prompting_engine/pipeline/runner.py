@@ -1,8 +1,12 @@
-"""Pipeline Runner — orchestrates all 8 stages in sequence.
+"""Pipeline Runner — The core methodological and praxeological orchestrator.
+
+Analytically resolves and systematically bridges an abstract intent through all 8 stages 
+into a highly structured construction basis. It acts as the central proactive 
+coordinator, ensuring ontological state (caches) and epistemic logic are fully 
+validated before executing the pipeline's forward pass.
 
 Authoritative source: CONSTRUCT-v2.md (8-stage forward pass),
 ADR-015 (Pluggable Cloud Vector Embeddings).
-Ensures caches are valid before pipeline run.
 """
 
 from __future__ import annotations
@@ -10,8 +14,8 @@ from __future__ import annotations
 from advanced_prompting_engine.graph.schema import PipelineState
 from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge
 from advanced_prompting_engine.math.semantic import GeometricBridge
-from advanced_prompting_engine.pipeline.construction_bridge import ConstructionBridge
 from advanced_prompting_engine.pipeline.construct_resolver import ConstructResolver
+from advanced_prompting_engine.pipeline.construction_bridge import ConstructionBridge
 from advanced_prompting_engine.pipeline.coordinate_resolver import CoordinateResolver
 from advanced_prompting_engine.pipeline.intent_parser import IntentParser
 from advanced_prompting_engine.pipeline.nexus_gem_analyzer import NexusGemAnalyzer
@@ -68,14 +72,14 @@ class PipelineRunner:
                 geometric_bridge=geometric_bridge,
                 embedding_provider=self._embedding_provider,
                 cloud_bridge=self._cloud_bridge,
-            ),                                                  # Stage 1
-            CoordinateResolver(),                               # Stage 2
-            PositionComputer(),                                 # Stage 3
-            ConstructResolver(query_layer),                     # Stage 4
-            TensionAnalyzer(graph, query_layer),                # Stage 5
-            NexusGemAnalyzer(graph, query_layer),               # Stage 6
-            SpokeAnalyzer(),                                    # Stage 7
-            ConstructionBridge(query_layer),                    # Stage 8
+            ),  # Stage 1
+            CoordinateResolver(),  # Stage 2
+            PositionComputer(),  # Stage 3
+            ConstructResolver(query_layer),  # Stage 4
+            TensionAnalyzer(graph, query_layer),  # Stage 5
+            NexusGemAnalyzer(graph, query_layer),  # Stage 6
+            SpokeAnalyzer(),  # Stage 7
+            ConstructionBridge(query_layer),  # Stage 8
         ]
 
     def run(self, raw_input: str | dict) -> dict:

@@ -1,5 +1,9 @@
-"""Geometric bridge — loads pre-computed BGE-derived face relevance and axis
-projections at runtime (ADR-013).
+"""Geometric bridge — aligns abstract human intent with the engine's philosophical topology.
+
+Loads pre-computed BGE-derived face relevance and axis projections at runtime (ADR-013).
+Its ultimate purpose (teleology) is to bridge the semantic gap between unstructured language 
+and the engine's strict philosophical geometry, ensuring that down-stream prompt construction 
+is grounded in deep structural meaning rather than superficial keywords.
 
 The artifacts are generated offline by scripts/build_semantic_bridge.py using
 BAAI/bge-large-en-v1.5 at native 1024 dimensions. At runtime, this module
@@ -202,10 +206,12 @@ class GeometricBridge:
             # Check disambiguation first
             sense_idx = self._lookup_sense(token, tokens)
             if sense_idx is not None and self._disambig_face_sim is not None:
-                override_rows.append((
-                    self._disambig_face_sim[sense_idx],
-                    self._idf[self._vocab[token]] if token in self._vocab else 0.5,
-                ))
+                override_rows.append(
+                    (
+                        self._disambig_face_sim[sense_idx],
+                        self._idf[self._vocab[token]] if token in self._vocab else 0.5,
+                    )
+                )
                 continue
 
             idx = self._vocab.get(token)
@@ -235,7 +241,7 @@ class GeometricBridge:
         # through stop-word filtering but their high-power-damped weights
         # prevent them from drowning the signal from rare specific vocabulary
         # (e.g., "brotherhood", "creed", "justice" for ethics on MLK).
-        weights = weights ** 2
+        weights = weights**2
 
         total_weight = weights.sum()
 
@@ -392,7 +398,7 @@ class GeometricBridge:
 
         # IDF-weighted average of word-phase similarities
         rows = self._word_phase_sim[indices]  # (n_tokens, 3)
-        weights = self._idf[indices]          # (n_tokens,)
+        weights = self._idf[indices]  # (n_tokens,)
         total_weight = weights.sum()
 
         if total_weight < 1e-9:

@@ -1,8 +1,10 @@
-"""Stage 1 — Intent Parser: natural language -> partial coordinate.
+"""Stage 1 — Intent Parser: grounds natural language in strict teleological purpose.
 
 Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 1),
 ADR-013 (BGE local embedding), ADR-015 (Pluggable Cloud Vector Embeddings).
 
+By explicitly capturing the user's ultimate outcome (teleology), this stage 
+resolves ambiguous natural language into a partial philosophical coordinate.
 Supports two execution paths:
   1. Cloud Path (opt-in): Live high-dimensional vector embeddings (OpenAI 3072d,
      Gemini 2048d) projected onto continuous face centroids and axis vectors.
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING
+
 import numpy as np
 
 from advanced_prompting_engine.graph.schema import (
@@ -39,32 +42,133 @@ CONFIDENCE_THRESHOLD = 0.05
 # BGE needs full word forms, so we must filter out common function words,
 # pronouns, modals, and auxiliaries that dilute discriminative face relevance
 # when left in the token set.
-_STOP_WORDS = frozenset({
-    # Determiners and articles
-    "a", "an", "the", "this", "that", "these", "those",
-    # Prepositions
-    "at", "in", "on", "of", "from", "to", "into", "as", "by", "with",
-    "through", "between", "within", "upon", "along", "across", "about",
-    "over", "under", "after", "before", "during", "against", "toward",
-    "towards", "among", "around", "without",
-    # Conjunctions
-    "and", "or", "but", "nor", "yet", "so", "if", "then", "than",
-    # Pronouns
-    "it", "its", "he", "she", "we", "us", "me", "my", "our", "your",
-    "you", "they", "them", "their", "his", "her",
-    # Question words
-    "what", "how", "which", "where", "when", "who", "whom", "why",
-    # Auxiliaries and modals
-    "is", "are", "was", "were", "be", "been", "being",
-    "has", "have", "had", "having",
-    "do", "does", "did", "doing",
-    "can", "could", "will", "would", "shall", "should",
-    "may", "might", "must", "need", "ought",
-    # Common low-signal verbs and adverbs
-    "not", "no", "also", "just", "only", "very", "too", "more", "most",
-    "some", "any", "all", "each", "every", "both", "such",
-    "here", "there", "now", "already", "still", "even",
-})
+_STOP_WORDS = frozenset(
+    {
+        # Determiners and articles
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "these",
+        "those",
+        # Prepositions
+        "at",
+        "in",
+        "on",
+        "of",
+        "from",
+        "to",
+        "into",
+        "as",
+        "by",
+        "with",
+        "through",
+        "between",
+        "within",
+        "upon",
+        "along",
+        "across",
+        "about",
+        "over",
+        "under",
+        "after",
+        "before",
+        "during",
+        "against",
+        "toward",
+        "towards",
+        "among",
+        "around",
+        "without",
+        # Conjunctions
+        "and",
+        "or",
+        "but",
+        "nor",
+        "yet",
+        "so",
+        "if",
+        "then",
+        "than",
+        # Pronouns
+        "it",
+        "its",
+        "he",
+        "she",
+        "we",
+        "us",
+        "me",
+        "my",
+        "our",
+        "your",
+        "you",
+        "they",
+        "them",
+        "their",
+        "his",
+        "her",
+        # Question words
+        "what",
+        "how",
+        "which",
+        "where",
+        "when",
+        "who",
+        "whom",
+        "why",
+        # Auxiliaries and modals
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "has",
+        "have",
+        "had",
+        "having",
+        "do",
+        "does",
+        "did",
+        "doing",
+        "can",
+        "could",
+        "will",
+        "would",
+        "shall",
+        "should",
+        "may",
+        "might",
+        "must",
+        "need",
+        "ought",
+        # Common low-signal verbs and adverbs
+        "not",
+        "no",
+        "also",
+        "just",
+        "only",
+        "very",
+        "too",
+        "more",
+        "most",
+        "some",
+        "any",
+        "all",
+        "each",
+        "every",
+        "both",
+        "such",
+        "here",
+        "there",
+        "now",
+        "already",
+        "still",
+        "even",
+    }
+)
 
 
 class IntentParser:
@@ -92,9 +196,7 @@ class IntentParser:
             self._phrase_vocab = geometric_bridge.phrase_keys
             self._surface_to_canonical = geometric_bridge.surface_to_canonical
             if self._phrase_vocab:
-                self._max_phrase_len = max(
-                    len(p.split()) for p in self._phrase_vocab
-                )
+                self._max_phrase_len = max(len(p.split()) for p in self._phrase_vocab)
 
     def execute(self, state: PipelineState):
         raw = state.raw_input
@@ -145,7 +247,7 @@ class IntentParser:
         if self._cloud_bridge.has_phase_data:
             phase_weights = self._cloud_bridge.phase_weighting(intent_vec)
             for face in ALL_FACES:
-                face_scores[face] *= (0.7 + 0.3 * phase_weights.get(face, 0.5))
+                face_scores[face] *= 0.7 + 0.3 * phase_weights.get(face, 0.5)
 
         # Normalize face scores to weights in [0.1, 1.0]
         score_values = list(face_scores.values())
@@ -208,7 +310,7 @@ class IntentParser:
         if self._bridge.has_phase_data:
             phase_weights = self._bridge.phase_weighting(tokens)
             for face in ALL_FACES:
-                face_scores[face] *= (0.7 + 0.3 * phase_weights.get(face, 0.5))
+                face_scores[face] *= 0.7 + 0.3 * phase_weights.get(face, 0.5)
 
         # Normalize face scores to weights in [0.1, 1.0]
         score_values = list(face_scores.values())
@@ -276,7 +378,18 @@ class IntentParser:
         if not self._phrase_vocab or not raw_words:
             return [w for w in raw_words if w not in _STOP_WORDS and len(w) > 1]
 
-        phrase_stop_words = {"and", "of", "the", "or", "a", "an", "in", "on", "to", "for"}
+        phrase_stop_words = {
+            "and",
+            "of",
+            "the",
+            "or",
+            "a",
+            "an",
+            "in",
+            "on",
+            "to",
+            "for",
+        }
 
         tokens: list[str] = []
         i = 0
@@ -287,7 +400,7 @@ class IntentParser:
             max_len = min(self._max_phrase_len, n - i)
 
             for length in range(max_len, 1, -1):
-                window = raw_words[i:i + length]
+                window = raw_words[i : i + length]
                 surface = " ".join(window)
 
                 canonical = self._surface_to_canonical.get(surface)
@@ -297,9 +410,7 @@ class IntentParser:
                     matched = True
                     break
 
-                canonical_words = [
-                    w for w in window if w not in phrase_stop_words
-                ]
+                canonical_words = [w for w in window if w not in phrase_stop_words]
                 if len(canonical_words) >= 2:
                     canonical = " ".join(canonical_words)
                     if canonical in self._phrase_vocab:

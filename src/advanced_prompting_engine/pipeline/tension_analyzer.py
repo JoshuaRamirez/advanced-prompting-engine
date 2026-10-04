@@ -1,10 +1,14 @@
-"""Stage 5 — Tension Analyzer: compute positional tensions + spectrum oppositions.
+"""Stage 5 — Tension Analyzer: evaluate strict structural contradictions via positional geometry.
 
 Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 5).
 
-v2 uses positional correspondence for inter-face tension (coordinate distance
-modulated by cube tier) instead of v1's declared-edge traversal.
-Also computes intra-face spectrum tensions for edge-classified active constructs.
+By strictly adhering to the topological rules of the vector equilibrium (an ethical/deontological 
+foundation of duty to the graph), the analyzer computes positional inter-face tensions (coordinate 
+distance modulated by cube tier). This ensures that dialectical evaluation (axiology) is properly 
+bound by structural laws rather than arbitrary heuristics. 
+
+It also computes intra-face spectrum tensions for edge-classified active constructs to identify 
+unresolved internal state.
 """
 
 from __future__ import annotations

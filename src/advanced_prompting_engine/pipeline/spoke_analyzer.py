@@ -1,6 +1,12 @@
-"""Stage 7 — Spoke Analyzer: per-face behavioral signatures + central gem.
+"""Stage 7 — Spoke Analyzer: reveals the conceptual symmetry and behavioral form of intent.
 
 Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 7).
+
+By aggregating localized tensions (gems) into structural spoke profiles, this stage 
+exposes the hidden aesthetic shape and phenomenological depth of the prompt. It 
+transforms raw mathematical coordinates into legible, cohesive behavioral signatures 
+and computes the final central gem coherence.
+
 12 spokes, 11 gems each. Inactive faces get empty spokes.
 """
 
@@ -24,10 +30,7 @@ class SpokeAnalyzer:
         spokes = {}
         for face in ALL_FACES:
             # Gather gems where this face is the source
-            face_gems = [
-                g for g in gems
-                if g["nexus"].startswith(f"nexus.{face}.")
-            ]
+            face_gems = [g for g in gems if g["nexus"].startswith(f"nexus.{face}.")]
             spoke = compute_spoke_shape(face_gems)
             spokes[face] = spoke
 
