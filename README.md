@@ -63,6 +63,42 @@ Each face is a 12x12 grid of 144 epistemic observation points. Position determin
 | `interpret_basis` | Interpretation — plain-language reading of a construction basis |
 | `explore_space` | Expert — graph traversal, stress testing, triangulation |
 | `extend_schema` | Authoring — add constructs and relations with contradiction detection |
+| `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
+
+## Leans: reading a prompt with its context (0.10.0)
+
+A short prompt ("clear unblocked work") gives the engine too few words to read. A lean
+reading expands the prompt with the context it was said in, then reads both:
+
+```
+ape-lean --text "clear unblocked work" --context-file context.jsonl --line
+raw: leans ontology, semiotics, epistemology; neglects ethics (least), ...; thin: 2 known words
+  | with context (retrieval): leans ontology, praxeology, teleology; ...
+  | context moved praxeology +0.57, semiotics -0.39, ...
+```
+
+- **Fast.** Stage 1 only: the bridge loads in about a third of a second and a reading takes
+  milliseconds. No graph, database or model.
+- **Retrieval first.** The `retrieval` mode adds only context the caller supplies (a list of
+  strings or `{text, source, kind}` objects) or a `ContextProvider` returns
+  (`StaticContextProvider`, `JsonlContextProvider`, or your own). The prompt is kept whole
+  and first.
+- **Model rewriting is separate and labelled.** The `model` mode hands prompt and context to
+  any command you name (`--expander "<cmd>"`, or `CommandExpander` in Python) that reads stdin
+  and writes the expansion. It reads the rewriter as much as the author, so the output names
+  the mode, and a failed expansion falls back to retrieval with a note.
+- **Raw and expanded, with the shift.** Every expanded reading reports how far the context
+  moved each dimension, so you can see what the context, not the author, contributed.
+- **Honest floors.** Weights are relative: some dimension is always lowest. Neglected
+  dimensions are marked `least` (lowest of the twelve) or `unmatched` (no words for it), and a
+  reading on fewer than 8 known words is marked `thin`.
+
+Python:
+
+```python
+from advanced_prompting_engine.lean import read_lean
+read_lean("clear unblocked work", context=["unblock the release queue"], mode="retrieval")["line"]
+```
 
 ## Example: Natural Language Intent
 

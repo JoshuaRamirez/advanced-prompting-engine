@@ -216,6 +216,39 @@ def create_server(db_path: str | None = None) -> FastMCP:
         result = handle_interpret_basis(basis)
         return json.dumps(result, default=_json_default)
 
+    @mcp.tool()
+    def read_lean(
+        prompt: str,
+        context: list | str | None = None,
+        mode: str = "retrieval",
+    ) -> str:
+        """Read which dimensions a prompt leans on and neglects, in one line.
+
+        Fast (Stage 1 only, milliseconds). Short prompts carry few words, so
+        pass the context they were said in (earlier messages, the task they
+        belong to) as 'context': a list of strings or {text, source, kind}
+        objects. The prompt is read raw and expanded with that context, and
+        the shift between the two readings is reported.
+
+        mode: 'raw' (no expansion) or 'retrieval' (prompt plus context).
+        Model rewriting ('model') is available from the ape-lean command and
+        the Python API, where the caller names the model command.
+        """
+        from advanced_prompting_engine.lean import read_lean as _read_lean
+
+        if isinstance(context, str):
+            try:
+                context = json.loads(context)
+            except json.JSONDecodeError:
+                context = [context]
+        if mode == "model":
+            return json.dumps({"status": "error", "message": "model mode needs an expander command: use ape-lean or the Python API"})
+        try:
+            result = _read_lean(prompt, context=context, mode=mode)
+        except (ValueError, TypeError) as exc:
+            return json.dumps({"status": "error", "message": str(exc)})
+        return json.dumps(result, default=_json_default)
+
     # --- Resources ---
 
     # Per-face action guidance for interpreting activation strength

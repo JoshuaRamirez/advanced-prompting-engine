@@ -22,6 +22,24 @@ from advanced_prompting_engine.graph.schema import (
 # Discriminative scores can be negative; only positive scores indicate above-average relevance.
 RELEVANCE_THRESHOLD = 0.0
 
+# Spread-relative cut: a face is "unmatched" only when its discriminative score
+# sits this many standard deviations below the mean of the twelve. Long texts
+# average toward the vocabulary mean, so their scores shrink toward zero; an
+# absolute cut at 0.0 then dropped faces that were mid-pack (before 0.10.0 a
+# 17k-token script lost teleology at -0.0005 while the spread was 0.005).
+RELEVANCE_SPREAD_CUT = 0.5
+
+
+def _relevance_cut(scores: dict[str, float]) -> float:
+    """Return the discriminative score below which a face counts as unmatched."""
+    values = list(scores.values())
+    if not values:
+        return RELEVANCE_THRESHOLD
+    mean = sum(values) / len(values)
+    spread = (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
+    return min(RELEVANCE_THRESHOLD, mean - RELEVANCE_SPREAD_CUT * spread)
+
+
 # Minimum combined confidence (average of x and y axis confidence) to emit a coordinate
 CONFIDENCE_THRESHOLD = 0.05
 
@@ -112,12 +130,20 @@ class IntentParser:
         # Phase 2/3 needs the original discriminative scores for relevance checks.
         raw_disc_scores = dict(face_scores)
 
-        # Technique F: Phase-aware modulation of face scores
+        # Technique F: Phase-aware modulation of face scores.
+        # Scores are shifted to be non-negative first: multiplying a negative
+        # discriminative score by a factor below 1 RAISES it, so before 0.10.0
+        # a face in the least-favoured phase was dampened when relevant and
+        # boosted when irrelevant. Min-max normalization below is invariant to
+        # the shift, so only the modulation's direction changes.
         if self._bridge.has_phase_data:
             phase_weights = self._bridge.phase_weighting(tokens)
+            floor = min(face_scores.values()) if face_scores else 0.0
             for face in ALL_FACES:
                 # Phase provides a 30% modulation, not a replacement
-                face_scores[face] *= (0.7 + 0.3 * phase_weights.get(face, 0.5))
+                face_scores[face] = (face_scores[face] - floor) * (
+                    0.7 + 0.3 * phase_weights.get(face, 0.5)
+                )
 
         # Normalize face scores to weights in [0.1, 1.0]
         score_values = list(face_scores.values())
@@ -134,6 +160,8 @@ class IntentParser:
                 normalized = 0.5
             face_weights[face] = 0.1 + 0.9 * normalized
 
+        relevance_cut = _relevance_cut(raw_disc_scores)
+
         # --- Phase 2 & 3: Axis projection + scalar-to-grid ---
         partial: dict[str, dict | None] = {}
 
@@ -147,7 +175,7 @@ class IntentParser:
             # very low, let coordinate resolver fill this face.
             # Use raw (pre-phase-mutation) discriminative scores for this check.
             disc_score = raw_disc_scores.get(face, 0.0)
-            if disc_score < RELEVANCE_THRESHOLD and avg_confidence < CONFIDENCE_THRESHOLD:
+            if disc_score < relevance_cut and avg_confidence < CONFIDENCE_THRESHOLD:
                 partial[face] = None
                 continue
 
