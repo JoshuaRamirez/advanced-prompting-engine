@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-11
+
+### Added — leans with just-in-time context expansion
+- `advanced_prompting_engine.lean`: `read_lean(prompt, context, mode)` reads which dimensions a
+  prompt leans on and neglects, raw and expanded with its context, and reports the shift between
+  the two readings. Stage 1 only, milliseconds per reading.
+- Context expansion stage: `ContextItem`, the `ContextProvider` protocol, `StaticContextProvider`,
+  `JsonlContextProvider`, `gather_context` and `expand_by_retrieval` (retrieval mode: the prompt
+  whole and first, then supplied context up to a character cap).
+- Optional model expansion: the `Expander` protocol and `CommandExpander`, which runs any command
+  that reads stdin and writes the expansion. A separate, labelled `model` mode that falls back to
+  retrieval with a note when the command fails.
+- `ape-lean` command line (`--text`, JSON on stdin, `--context-file`, `--expander`, `--line`).
+- `read_lean` MCP tool (raw and retrieval modes).
+- Neglected dimensions are marked `least` or `unmatched`; readings on fewer than 8 known words
+  are marked `thin`.
+- `GeometricBridge.known_tokens()`.
+
+### Fixed — teleology and ethics "at the floor"
+Investigated after a 17k-token script that plainly stated its purpose and obligations scored
+teleology and ethics at 0.10 on every pass.
+- **Teleology was a bug.** Stage 1 dropped a face to the grid-centre default (weight 0.10) when
+  its discriminative score was below an absolute 0.0 and its axis confidence below 0.05. Long
+  texts average toward the vocabulary mean, so every score shrinks toward zero and a mid-pack
+  face can sit just under 0.0: teleology scored -0.0005 against a spread of 0.005 and was thrown
+  out. The cut is now relative to the spread of the twelve scores (half a standard deviation
+  below their mean, never above 0.0). On that script teleology moves from 0.10 to 0.40-0.42.
+- **Phase modulation had a sign error.** `score *= 0.7 + 0.3 * phase` raised negative scores and
+  lowered positive ones in the least-favoured phase. Scores are now shifted to non-negative
+  before modulating; the min-max normalisation that follows is unchanged by the shift.
+- **Ethics was a true reading.** On the same script ethics sits 2.3-2.4 standard deviations below
+  the mean of the twelve, and read paragraph by paragraph it leads in none of 169 paragraphs:
+  the script's "obligations" are stated as honesty about cost and review, not in moral
+  vocabulary. The 0.10 is the min-max floor (the lowest face always reads 0.10), which `lean`
+  now labels `least` rather than leaving it to read as "absent".
+- The 8-text literary benchmark is unchanged at 18/20 (it scores face relevance before Stage 1's
+  gate and modulation); the full suite passes.
+
+## [0.9.0] - 2026-10-07
+
+### Changed
+- The MCP server runs as one shared, supervised copy per machine through the vendored
+  `shared_mcp.py` launcher (0.3.2), falling back to the plain per-session server where a
+  background service cannot be set up.
+
 ## [0.8.0] - 2026-04-20
 
 Full implementation of the five-tier roadmap from `docs/cc_genui_20260420_200730_face_importance_ranking.html`. Closes every **Fixed**-status row in the skill's collision table and adds foundation-precedence detection, directional resonance, and control-type composition reporting.

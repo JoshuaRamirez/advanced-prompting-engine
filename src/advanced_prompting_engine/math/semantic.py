@@ -473,6 +473,12 @@ class GeometricBridge:
         """True if artifact files were successfully loaded."""
         return self._face_sim is not None
 
+    def known_tokens(self, tokens: list[str]) -> int:
+        """Count the tokens the bridge has a vector for (the evidence a reading rests on)."""
+        if not self.is_loaded:
+            return 0
+        return sum(1 for t in tokens if t in self._vocab)
+
     @property
     def has_phase_data(self) -> bool:
         """True if phase weighting artifacts are loaded."""
