@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-12
+
+### Changed — the README says what the engine is for
+- The README, package description, plugin description, MCP server instructions and design
+  document now describe the engine as a general-purpose prompt inference and philosophically
+  grounded measurement engine, for generating and inferring prompts in any setting: inference
+  (`read_lean`), measurement with grounds, and generation (`create_prompt_basis`).
+- New README section "What the numbers mean": face weights are ranks within one prompt (the
+  within-prompt rescale), low-confidence faces are unplaced, grounds say why, the 24 axis
+  positions carry stance, and what the engine does not measure (pace, topic).
+- The worked example reads its weights as ranks, not amounts; the coordinate example is marked
+  as an MCP call (there is no plain Python `create_prompt_basis` yet); the deployment line
+  names the shared-server mode.
+
+### Added
+- `tests/test_readme.py`: every Python example in the README runs as written, and the README
+  keeps its statement of purpose and of what the weights mean.
+
 ## [0.11.0] - 2026-12-12
 
 ### Added — grounds for every score

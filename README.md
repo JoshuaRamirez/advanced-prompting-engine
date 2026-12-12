@@ -5,9 +5,15 @@
 [![Python](https://img.shields.io/pypi/pyversions/advanced-prompting-engine)](https://pypi.org/project/advanced-prompting-engine/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A universal prompt creation engine delivered as an MCP server. Measures intent across 12 philosophical dimensions and returns a construction basis from which the client constructs prompts.
+A general-purpose engine for **prompt inference** and **philosophically grounded measurement**, for generating and inferring prompts anywhere. Give it a prompt and it infers what the prompt is reaching for, measures that across 12 philosophical dimensions, and shows the words behind each score. Give it an intent and it returns a construction basis to build a prompt from.
 
-The engine does not generate prompts. It provides the dimensional foundation — active constructs, spectrum opposites, tensions, gems, spokes, harmonization pairs, and construction questions — that make prompt construction principled rather than heuristic.
+It works the same for any prompt, in any setting: a request to a coding agent, a brief for a writer, a question to a search system, a system prompt under review. Nothing in it is tied to one application.
+
+- **Inference:** which dimensions a prompt leans on, which it leaves out, and how its context shifts that (`read_lean`).
+- **Measurement:** a position, weight and confidence on each of the 12 faces, with the prompt's own words as grounds (`read_lean`, `create_prompt_basis`).
+- **Generation:** the dimensional foundation for building a prompt (active constructs, spectrum opposites, tensions, gems, spokes, harmonization pairs and construction questions), so construction is principled rather than heuristic (`create_prompt_basis`, `interpret_basis`).
+
+The engine does not write prompts itself. It reads them and gives you the measured basis to write them from.
 
 ## Quick Start
 
@@ -54,6 +60,16 @@ The engine positions your intent in a 12-dimensional philosophical manifold:
 | Heuristics | Systematic ↔ Intuitive, Conservative ↔ Exploratory | Application |
 
 Each face is a 12x12 grid of 144 epistemic observation points. Position determines classification (corner/midpoint/edge/center), potency, and spectrum membership. The 12 faces are organized as 6 complementary pairs (cube model) with harmonization through shared surfaces. The engine computes tensions via positional correspondence, gems (inter-face integrations) with cube tier modulation, spokes (per-face behavioral signatures), and a central gem coherence score.
+
+## What the numbers mean
+
+Read the scores as the engine computes them, not as amounts:
+
+- **Face weights are ranks within one prompt.** The 12 face scores of a prompt are rescaled within that prompt to `0.1 + 0.9 × norm`, multiplied by `0.7 + 0.3 × confidence`, and clamped to [0.1, 1]. So every prompt has some face near 0.1, and 0.1 means "lowest in this prompt", not "absent". To compare two prompts, compare their positions, or use `explore_space` with `triangulate`, rather than subtracting weights.
+- **Low confidence means unplaced.** A face the engine cannot place from the words is filled near the centre of its grid, position (5, 5), with weight 0.1. Report such a face as unplaced, not as a finding.
+- **Grounds say why.** A face's grounds are the prompt words that pull its score up. A face with no grounds has nothing in the words arguing for it (`unmatched` in a lean reading).
+- **Stance as well as attention.** Each face has two axis positions (24 in all), so a reading says which way a prompt leans on a dimension, not only how much it attends to it.
+- **What it does not measure.** It sees words, not timing or length, so it says nothing about pace; and its profiles are philosophical, not topical, so two prompts on one topic can read very differently.
 
 ## Tools
 
@@ -161,13 +177,13 @@ The engine locates this intent across all 12 philosophical dimensions and return
 }
 ```
 
-The output tells you: this intent is primarily about knowledge validation (epistemology 0.76), what entities exist (ontology 0.73), and action structure (praxeology 0.72). Ethics registers at 0.53 — present but not dominant. The harmonization shows ontology and praxeology resonate strongly (0.15) — the theoretical "what exists" aligns with the practical "how to act."
+The output tells you: within this intent, knowledge validation (epistemology 0.76) ranks first, then what entities exist (ontology 0.73) and action structure (praxeology 0.72). Ethics ranks lower (0.53): present, but not what this wording leads with. These weights are ranks within this one intent (see [What the numbers mean](#what-the-numbers-mean)). The harmonization shows ontology and praxeology resonate strongly (0.15) — the theoretical "what exists" aligns with the practical "how to act."
 
 ## Example: Pre-formed Coordinate
 
-For precise control, pass a coordinate directly:
+For precise control, pass a coordinate to the `create_prompt_basis` MCP tool directly:
 
-```python
+```text
 coordinate = {
     "ontology": {"x": 0, "y": 0, "weight": 1.0},      # corner: particular + static
     "ethics": {"x": 0, "y": 11, "weight": 0.9},         # corner: deontological + act
@@ -183,7 +199,7 @@ result = create_prompt_basis(coordinate=coordinate)
 - **Graph:** 1873 nodes, 2279 edges (12 faces × 144 constructs + 132 nexi + 1 central gem)
 - **Pipeline:** 8 stages (Intent Parser → Coordinate Resolver → Position Computer → Construct Resolver → Tension Analyzer → Nexus/Gem Analyzer → Spoke Analyzer → Construction Bridge)
 - **Geometry:** Vector Equilibrium (cuboctahedron) as latent inter-face topology, cube model for 6 complementary pairs
-- **Deployment:** Single process, stdio transport, no daemon, no external dependencies
+- **Deployment:** an MCP server over stdio, or one shared copy per machine as a Claude Code plugin (below); numpy is the only extra runtime dependency beyond the MCP SDK and NetworkX
 
 ## Documentation
 

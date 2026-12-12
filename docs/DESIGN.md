@@ -2,7 +2,7 @@
 
 ## Overview
 
-A universal prompt creation engine delivered as an MCP (Model Context Protocol) server. The engine provides a 12-dimensional philosophical manifold — grounded in a Construct of 12 faces, each a 12x12 grid of epistemic observation points — that any client can use to derive a principled construction basis for prompt creation.
+A general-purpose prompt inference and philosophically grounded measurement engine, delivered as an MCP (Model Context Protocol) server. The engine provides a 12-dimensional philosophical manifold — grounded in a Construct of 12 faces, each a 12x12 grid of epistemic observation points — that any client can use to derive a principled construction basis for prompt creation.
 
 The engine does not generate prompts. It measures a client's intent across 12 philosophical axes and returns a precise, dimensionally-situated construction basis from which the client constructs.
 
