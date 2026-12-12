@@ -179,6 +179,83 @@ class GeometricBridge:
 
         return None
 
+    def _token_rows(self, tokens: list[str]):
+        """The known tokens with their face-similarity rows and IDF weights.
+
+        Standard vocabulary rows come first, then disambiguated (sense
+        override) rows, in token order within each. Returns
+        ``(tokens_used, rows, weights)`` or ``([], None, None)`` when no token
+        is known.
+        """
+        std_tokens: list[str] = []
+        indices = []
+        ovr_tokens: list[str] = []
+        override_rows = []  # (face_sim_row, idf_weight) for disambiguated tokens
+
+        for token in tokens:
+            # Check disambiguation first
+            sense_idx = self._lookup_sense(token, tokens)
+            if sense_idx is not None and self._disambig_face_sim is not None:
+                override_rows.append((
+                    self._disambig_face_sim[sense_idx],
+                    self._idf[self._vocab[token]] if token in self._vocab else 0.5,
+                ))
+                ovr_tokens.append(token)
+                continue
+
+            idx = self._vocab.get(token)
+            if idx is not None:
+                indices.append(idx)
+                std_tokens.append(token)
+
+        if not indices and not override_rows:
+            return [], None, None
+
+        all_rows = []
+        all_weights = []
+        if indices:
+            all_rows.append(self._face_sim[indices])
+            all_weights.append(self._idf[indices])
+        for row, weight in override_rows:
+            all_rows.append(row[np.newaxis, :])
+            all_weights.append(np.array([weight], dtype=np.float32))
+
+        rows = np.concatenate(all_rows, axis=0)
+        weights = np.concatenate(all_weights, axis=0)
+        return std_tokens + ovr_tokens, rows, weights
+
+    def face_grounds(self, tokens: list[str], top_k: int = 3) -> dict[str, list[dict]]:
+        """The words that pull each face's relevance up, strongest first.
+
+        A word's pull on a face is its share of ``face_relevance``: its
+        discriminative similarity to the face times its squared IDF, over the
+        total squared IDF of the known words. The pulls of a face sum to its
+        relevance; repeated words are summed. Only positive pulls are grounds;
+        a face with none has an empty list (nothing in the words argues for it).
+        """
+        empty = {f: [] for f in ALL_FACES}
+        if not self.is_loaded or not tokens:
+            return empty
+        tokens_used, rows, weights = self._token_rows(tokens)
+        if rows is None:
+            return empty
+        weights = weights ** 2
+        total = float(weights.sum())
+        if total < 1e-9:
+            return empty
+        contrib = rows * (weights[:, np.newaxis] / total)
+
+        grounds: dict[str, list[dict]] = {}
+        for i, face in enumerate(self._faces):
+            pulls: dict[str, float] = {}
+            for t, token in enumerate(tokens_used):
+                pulls[token] = pulls.get(token, 0.0) + float(contrib[t, i])
+            ranked = sorted(((w, p) for w, p in pulls.items() if p > 0), key=lambda wp: wp[1], reverse=True)
+            grounds[face] = [{"word": w, "pull": round(p, 4)} for w, p in ranked[:top_k]]
+        for face in ALL_FACES:
+            grounds.setdefault(face, [])
+        return grounds
+
     def face_relevance(self, tokens: list[str]) -> dict[str, float]:
         """Phase 1: IDF-weighted average of discriminative face similarity.
 
@@ -195,40 +272,9 @@ class GeometricBridge:
         if not self.is_loaded:
             return {f: 0.0 for f in ALL_FACES}
 
-        indices = []
-        override_rows = []  # (face_sim_row, idf_weight) for disambiguated tokens
-
-        for token in tokens:
-            # Check disambiguation first
-            sense_idx = self._lookup_sense(token, tokens)
-            if sense_idx is not None and self._disambig_face_sim is not None:
-                override_rows.append((
-                    self._disambig_face_sim[sense_idx],
-                    self._idf[self._vocab[token]] if token in self._vocab else 0.5,
-                ))
-                continue
-
-            idx = self._vocab.get(token)
-            if idx is not None:
-                indices.append(idx)
-
-        if not indices and not override_rows:
+        tokens_used, rows, weights = self._token_rows(tokens)
+        if rows is None:
             return {f: 0.0 for f in ALL_FACES}
-
-        # Combine standard and override rows
-        all_rows = []
-        all_weights = []
-
-        if indices:
-            all_rows.append(self._face_sim[indices])
-            all_weights.append(self._idf[indices])
-
-        for row, weight in override_rows:
-            all_rows.append(row[np.newaxis, :])
-            all_weights.append(np.array([weight], dtype=np.float32))
-
-        rows = np.concatenate(all_rows, axis=0)
-        weights = np.concatenate(all_weights, axis=0)
 
         # Aggressive IDF: raise to a power so that rare face-specific words
         # dominate the weighted average. Common words (low idf) still pass

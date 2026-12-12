@@ -100,6 +100,25 @@ from advanced_prompting_engine.lean import read_lean
 read_lean("clear unblocked work", context=["unblock the release queue"], mode="retrieval")["line"]
 ```
 
+## Grounds: the words behind each score (0.11.0)
+
+Every face in a lean reading carries its **grounds**: the words of the prompt that pull that
+face's score up, strongest first, each with its pull (its share of the face's relevance). A
+face with no grounds has nothing in the words arguing for it. The same call works for any
+prompt, with no other setup:
+
+```python
+from advanced_prompting_engine import read_lean
+
+reading = read_lean("Refactor this Python function so it handles empty input, and add a unit test.", mode="raw")
+reading["line"]                                  # the inference: what it leans on, what it leaves out
+face = reading["raw"]["leading"][0]
+reading["raw"]["faces"][face]                    # the measurement: weight, relevance_z, evidence, grounds
+# {"weight": ..., "relevance_z": ..., "evidence": "intent", "grounds": [{"word": "...", "pull": ...}, ...]}
+```
+
+The `read_lean` MCP tool and the `ape-lean` command return the same grounds.
+
 ## Example: Natural Language Intent
 
 ```
