@@ -103,6 +103,14 @@ Key documents:
 - Do not modify canonical graph data (`graph/canonical.py`) without discussion.
 - Do not modify the Construct specification (`docs/CONSTRUCT-v2.md`) without discussion.
 
+## Versions
+
+The version is written in `pyproject.toml`, `.claude-plugin/plugin.json` and
+`src/advanced_prompting_engine/__init__.py`, and the newest `CHANGELOG.md` entry names it.
+Set them together with `make bump VERSION=X.Y.Z` (patch for a fix, minor for a feature), then
+fill in the changelog entry; `make version` shows each place, and `tests/test_version.py`
+fails if any of them differ.
+
 ## Architecture Decisions
 
 Significant design changes should be proposed as Architecture Decision Records (ADRs) in `docs/adr/`. Read the existing ADRs before proposing changes to understand prior decisions and their rationale. Key ADRs:

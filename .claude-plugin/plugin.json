@@ -1,6 +1,6 @@
 {
   "name": "advanced-prompting-engine",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "General-purpose prompt inference and philosophically grounded measurement engine \u2014 MCP server with a 12-face philosophical manifold for inferring, measuring and constructing prompts",
   "author": {
     "name": "Joshua Ramirez",
