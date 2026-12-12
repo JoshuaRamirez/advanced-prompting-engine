@@ -95,9 +95,11 @@ def create_server(db_path: str | None = None) -> FastMCP:
     mcp = FastMCP(
         "Advanced Prompting Engine",
         instructions=(
-            "A universal prompt creation engine. Measures intent across 12 philosophical "
-            "dimensions and returns a construction basis for prompt creation. "
-            "Use create_prompt_basis as the primary tool."
+            "A general-purpose prompt inference and measurement engine. Infers what a "
+            "prompt is reaching for, measures it across 12 philosophical dimensions "
+            "with the words behind each score, and returns a construction basis for "
+            "prompt creation. Use read_lean to read a prompt and create_prompt_basis "
+            "(the primary tool) to build one."
         ),
     )
 
