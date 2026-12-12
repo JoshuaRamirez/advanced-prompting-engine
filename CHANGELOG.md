@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-12
+
+### Added — raw face scores, so prompts can be compared
+- Every face of a lean reading (`read_lean`, the `read_lean` MCP tool, `ape-lean`) now carries
+  `raw_score`: its relevance before the within-prompt rescale. The `weight` is rescaled per
+  prompt to [0.1, 1], so it ranks faces inside one prompt and some face always sits near 0.1;
+  `raw_score` is the same measure in every prompt and is the one to compare across prompts.
+- Every face also carries `confidence`, the axis-projection confidence its weight was scaled
+  by, or `null` when the face was not placed (`evidence: "unmatched"`), so a default 0.1 can be
+  told apart from a low reading.
+- The README says what the weight is and is not.
+
 ## [0.11.2] - 2026-12-12
 
 ### Added — one version, held equal

@@ -7,10 +7,10 @@ ground each face's score::
     from advanced_prompting_engine import read_lean
     reading = read_lean("Refactor this function and add a unit test.", mode="raw")
     reading["line"]                               # one-line inference
-    reading["raw"]["faces"]["methodology"]        # weight, relevance_z, evidence, grounds
+    reading["raw"]["faces"]["methodology"]        # weight, raw_score, confidence, grounds, ...
 """
 
-__version__ = "0.11.2"
+__version__ = "0.12.0"
 
 __all__ = ["__version__", "read_lean"]
 

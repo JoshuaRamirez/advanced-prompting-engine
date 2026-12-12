@@ -67,6 +67,13 @@ class FaceReading:
     # The words that pull this face up, strongest first: [{"word", "pull"}].
     # Empty when nothing in the words argues for the face.
     grounds: list[dict] = field(default_factory=list)
+    # The face's relevance before the within-prompt rescale (an IDF-weighted mean
+    # of discriminative similarity; can be negative). Unlike ``weight`` it is the
+    # same measure in every prompt, so it is what to compare across prompts.
+    raw_score: float = 0.0
+    # The axis-projection confidence the weight was scaled by, in [0, 1];
+    # None when the face was not placed (``evidence`` is "unmatched").
+    confidence: float | None = None
 
 
 @dataclass
@@ -104,10 +111,17 @@ def read_text(text: str, variant: str = "raw") -> Lean:
     for face in ALL_FACES:
         entry = partial.get(face)
         if entry is None:
-            faces[face] = FaceReading(0.1, round((disc[face] - mean) / spread, 2), "unmatched", grounds[face])
+            faces[face] = FaceReading(
+                0.1, round((disc[face] - mean) / spread, 2), "unmatched", grounds[face], round(float(disc[face]), 4)
+            )
         else:
             faces[face] = FaceReading(
-                round(float(entry["weight"]), 3), round((disc[face] - mean) / spread, 2), "intent", grounds[face]
+                round(float(entry["weight"]), 3),
+                round((disc[face] - mean) / spread, 2),
+                "intent",
+                grounds[face],
+                round(float(disc[face]), 4),
+                round(float(entry["confidence"]), 3),
             )
 
     order = sorted(ALL_FACES, key=lambda f: (faces[f].weight, faces[f].relevance_z), reverse=True)
