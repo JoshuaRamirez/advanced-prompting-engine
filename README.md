@@ -129,9 +129,17 @@ from advanced_prompting_engine import read_lean
 reading = read_lean("Refactor this Python function so it handles empty input, and add a unit test.", mode="raw")
 reading["line"]                                  # the inference: what it leans on, what it leaves out
 face = reading["raw"]["leading"][0]
-reading["raw"]["faces"][face]                    # the measurement: weight, relevance_z, evidence, grounds
-# {"weight": ..., "relevance_z": ..., "evidence": "intent", "grounds": [{"word": "...", "pull": ...}, ...]}
+reading["raw"]["faces"][face]                    # the measurement: weight, raw_score, confidence, grounds
+# {"weight": ..., "relevance_z": ..., "evidence": "intent", "grounds": [{"word": "...", "pull": ...}, ...],
+#  "raw_score": ..., "confidence": ...}
 ```
+
+A face's `weight` is its rank within this one prompt: the twelve scores are rescaled so the
+strongest is near 1 and the weakest is 0.1, so every prompt has a face near 0.1 and a weight
+cannot be compared between prompts. Compare prompts on `raw_score`, the face's relevance before
+that rescale (the same measure in every prompt; it can be negative). `confidence` is how sure
+the engine is of where the face sits; it is `null` when the face was not placed at all
+(`evidence` is `"unmatched"`), and such a face's weight of 0.1 is a default, not a reading.
 
 The `read_lean` MCP tool and the `ape-lean` command return the same grounds.
 
