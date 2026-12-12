@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-12-12
+
+### Added — one version, held equal
+- `scripts/bump_version.py`: prints the version in each place it is written
+  (`pyproject.toml`, `.claude-plugin/plugin.json`, the package `__init__.py`, and the newest
+  `CHANGELOG.md` entry), `--check` exits 1 naming any place that differs, and
+  `bump_version.py X.Y.Z` sets all three files together and adds the changelog heading.
+- `make version` and `make bump VERSION=X.Y.Z` run it.
+- `tests/test_version.py`: every place agrees, the imported package and a reading's `engine`
+  field report the written version, and the script moves all places together on a copy.
+
 ## [0.11.1] - 2026-12-12
 
 ### Changed — the README says what the engine is for
