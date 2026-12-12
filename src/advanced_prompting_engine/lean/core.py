@@ -64,6 +64,9 @@ class FaceReading:
     weight: float
     relevance_z: float
     evidence: str  # "intent" or "unmatched"
+    # The words that pull this face up, strongest first: [{"word", "pull"}].
+    # Empty when nothing in the words argues for the face.
+    grounds: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -92,6 +95,7 @@ def read_text(text: str, variant: str = "raw") -> Lean:
     partial = state.partial_coordinate or {f: None for f in ALL_FACES}
 
     disc = bridge.face_relevance(tokens) if tokens else {f: 0.0 for f in ALL_FACES}
+    grounds = bridge.face_grounds(tokens) if tokens else {f: [] for f in ALL_FACES}
     values = list(disc.values())
     mean = sum(values) / len(values)
     spread = pstdev(values) or 1.0
@@ -100,9 +104,11 @@ def read_text(text: str, variant: str = "raw") -> Lean:
     for face in ALL_FACES:
         entry = partial.get(face)
         if entry is None:
-            faces[face] = FaceReading(0.1, round((disc[face] - mean) / spread, 2), "unmatched")
+            faces[face] = FaceReading(0.1, round((disc[face] - mean) / spread, 2), "unmatched", grounds[face])
         else:
-            faces[face] = FaceReading(round(float(entry["weight"]), 3), round((disc[face] - mean) / spread, 2), "intent")
+            faces[face] = FaceReading(
+                round(float(entry["weight"]), 3), round((disc[face] - mean) / spread, 2), "intent", grounds[face]
+            )
 
     order = sorted(ALL_FACES, key=lambda f: (faces[f].weight, faces[f].relevance_z), reverse=True)
     if known == 0:

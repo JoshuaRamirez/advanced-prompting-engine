@@ -1,6 +1,6 @@
 {
   "name": "advanced-prompting-engine",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Universal prompt creation engine \u2014 MCP server with 12-axis philosophical manifold for principled prompt construction",
   "author": {
     "name": "Joshua Ramirez",

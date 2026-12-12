@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-12-12
+
+### Added — grounds for every score
+- Each face of a lean reading carries `grounds`: the prompt words that pull its relevance up,
+  strongest first, each with its `pull` (its share of the face's relevance; a face's pulls add
+  up to its relevance). Returned by `read_lean` in Python, the `read_lean` MCP tool and
+  `ape-lean`. A face with no grounds has no words arguing for it.
+- `GeometricBridge.face_grounds(tokens, top_k=3)`.
+- `from advanced_prompting_engine import read_lean`: the plain top-level call (lazy, so importing
+  the package does not load the reader).
+
+### Changed
+- `GeometricBridge.face_relevance` now builds its rows through `_token_rows`, shared with
+  `face_grounds`; the scores are unchanged.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added — leans with just-in-time context expansion
