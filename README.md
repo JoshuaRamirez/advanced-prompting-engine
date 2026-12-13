@@ -80,6 +80,7 @@ Read the scores as the engine computes them, not as amounts:
 | `explore_space` | Expert — graph traversal, stress testing, triangulation |
 | `extend_schema` | Authoring — add constructs and relations with contradiction detection |
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
+| `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 
 ## Leans: reading a prompt with its context (0.10.0)
 
@@ -142,6 +143,27 @@ the engine is of where the face sits; it is `null` when the face was not placed 
 (`evidence` is `"unmatched"`), and such a face's weight of 0.1 is a default, not a reading.
 
 The `read_lean` MCP tool and the `ape-lean` command return the same grounds.
+
+## Drift: how far writing has moved from its brief (0.13.0)
+
+`read_drift(brief, writing)` reads both texts and compares their raw face scores. `fit` is the
+correlation of the two twelve-face profiles (1 when the writing reaches for the dimensions in the
+same proportions as the brief, 0 when unrelated); `drift` is `(1 - fit) / 2`, from 0 to 1.
+`dropped` names the brief's leading dimensions that the writing ranks in its lower half, `added`
+the writing's leading dimensions that the brief ranks in its lower half.
+
+```python
+from advanced_prompting_engine import read_drift
+
+brief = "Write a short guide for new nurses on when it is right to refuse an order from a doctor."
+result = read_drift(brief, "Install the package, run the build script, then fix any failing test.")
+result["line"]      # "drift 0.xx from the brief (fit ...); dropped ...; added ..."
+result["faces"]["ethics"]   # {"brief": ..., "writing": ..., "delta": ..., "brief_rank": ..., "writing_rank": ...}
+```
+
+On a sample of real prompts, a prompt and the next one in the same conversation drifted about
+0.15 on average and two prompts from different conversations about 0.24; a drift reading tells the
+two apart about 7 times in 10. Short texts carry few words, so read `thin` before trusting a number.
 
 ## Example: Natural Language Intent
 

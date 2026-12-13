@@ -8,11 +8,14 @@ ground each face's score::
     reading = read_lean("Refactor this function and add a unit test.", mode="raw")
     reading["line"]                               # one-line inference
     reading["raw"]["faces"]["methodology"]        # weight, raw_score, confidence, grounds, ...
+
+``read_drift(brief, writing)`` measures how far a piece of writing has drifted
+from the brief it was written to, on the raw face scores.
 """
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
-__all__ = ["__version__", "read_lean"]
+__all__ = ["__version__", "read_drift", "read_lean"]
 
 
 def __getattr__(name):
@@ -21,4 +24,8 @@ def __getattr__(name):
         from advanced_prompting_engine.lean import read_lean
 
         return read_lean
+    if name == "read_drift":
+        from advanced_prompting_engine.lean.drift import read_drift
+
+        return read_drift
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
