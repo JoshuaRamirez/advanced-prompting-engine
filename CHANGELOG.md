@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0] - 2026-12-13
+
+### Added — drift: how far writing has moved from its brief
+- `read_drift(brief, writing)` (also `advanced_prompting_engine.lean.read_drift` and the
+  `read_drift` MCP tool) reads both texts and compares their raw face scores: `fit` is the
+  correlation of the two centred twelve-face profiles, `drift` is `(1 - fit) / 2` in [0, 1],
+  `dropped` names the brief's leading dimensions the writing ranks in its lower half, and
+  `added` the writing's leading dimensions the brief ranks in its lower half. Each face carries
+  both raw scores, their difference and both ranks; `thin` warns when either text has few
+  known words.
+- On 129 pairs of real prompts, a prompt and the next one in the same conversation drift 0.150
+  on average and a prompt from another conversation 0.243; drift tells the two apart with an
+  AUC of 0.715.
+- The README has a drift section (its example is run by the tests).
+
 ## [0.12.0] - 2026-12-12
 
 ### Added — raw face scores, so prompts can be compared

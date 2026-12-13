@@ -16,6 +16,7 @@ from advanced_prompting_engine.lean.context import (
     gather_context,
 )
 from advanced_prompting_engine.lean.core import Lean, read_lean, read_text, shift
+from advanced_prompting_engine.lean.drift import read_drift
 
 __all__ = [
     "CommandExpander",
@@ -28,6 +29,7 @@ __all__ = [
     "StaticContextProvider",
     "expand_by_retrieval",
     "gather_context",
+    "read_drift",
     "read_lean",
     "read_text",
     "shift",
