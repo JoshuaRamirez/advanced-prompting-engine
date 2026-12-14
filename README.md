@@ -82,6 +82,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
+| `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 
 ## Leans: reading a prompt with its context (0.10.0)
 
@@ -185,6 +186,37 @@ r["missing"]     # [{"face": ..., "why": "unplaced" | "low", "relevance_z": ...}
 
 Every part names the value it comes from in `r["reading"]`, the lean reading it was built on.
 Most prompts sit near the centre of each axis, so a stance is usually "slightly" one way.
+
+## Trajectory: measuring a thread of prompts (0.15.0)
+
+`read_trajectory(texts)` reads a list of texts in the order they were written (one
+conversation, or a document's drafts) on their raw face scores. `signature` is the mean raw
+score of each face over the readable texts; each step carries `drift_from_previous` and
+`drift_from_signature` (the same measure as `read_drift`, against the thread before it, or its
+last `window` texts); `trend` is each face's slope per step, and `rising` and `falling` name
+the faces moving most. `MeasurementStore(path)` keeps each text's measurement in a JSON Lines
+file, grouped by thread, without the text itself (only its sha256 and length), so a thread can
+be measured as it grows.
+
+```python
+from advanced_prompting_engine import MeasurementStore, read_trajectory
+
+t = read_trajectory([
+    "What does a doctor owe a patient who refuses treatment?",
+    "Is it ever right to override that choice to protect the patient?",
+    "Install the package, run the build script, then fix any failing test.",
+])
+t["signature_leading"]                   # what the thread as a whole reaches for
+t["steps"][2]["drift_from_signature"]    # how far the last prompt moved from the thread
+
+import tempfile, pathlib
+store = MeasurementStore(pathlib.Path(tempfile.mkdtemp()) / "measurements.jsonl")
+store.add("What does a doctor owe a patient who refuses treatment?", thread="ethics-chat")
+store.trajectory("ethics-chat")["readable"]
+```
+
+On 321 steps of real prompt conversations, a conversation's running signature tells its next prompt from
+another conversation's prompt a little better than the previous prompt alone does (AUC 0.586 against 0.541).
 
 ## Example: Natural Language Intent
 

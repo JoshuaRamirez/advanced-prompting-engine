@@ -18,6 +18,7 @@ from advanced_prompting_engine.lean.context import (
 from advanced_prompting_engine.lean.core import Lean, read_lean, read_text, shift
 from advanced_prompting_engine.lean.drift import read_drift
 from advanced_prompting_engine.lean.readout import read_readout, readout_of
+from advanced_prompting_engine.lean.store import MeasurementStore, read_trajectory, trajectory_of
 
 __all__ = [
     "CommandExpander",
@@ -27,6 +28,7 @@ __all__ = [
     "Expander",
     "JsonlContextProvider",
     "Lean",
+    "MeasurementStore",
     "StaticContextProvider",
     "expand_by_retrieval",
     "gather_context",
@@ -34,6 +36,8 @@ __all__ = [
     "read_lean",
     "read_readout",
     "read_text",
+    "read_trajectory",
     "readout_of",
     "shift",
+    "trajectory_of",
 ]
