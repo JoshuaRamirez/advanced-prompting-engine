@@ -167,6 +167,19 @@ On a sample of real prompts, a prompt and the next one in the same conversation 
 0.15 on average and two prompts from different conversations about 0.24; a drift reading tells the
 two apart about 7 times in 10. Short texts carry few words, so read `thin` before trusting a number.
 
+From the command line, `ape-drift` gives the same reading, and two named checks for a caller that
+has to decide: `--min-fit F` passes when `fit >= F`, `--max-drift D` when `drift <= D`.
+
+```text
+ape-drift --brief-file brief.md --writing-file draft.md --max-drift 0.2 --line
+echo '{"brief": "...", "writing": "...", "min_fit": 0.4}' | ape-drift
+```
+
+It exits 0 when the checks pass, 1 when one fails, 2 on bad input and 3 when a text has no known
+words (no reading, so the check is neither passed nor failed). Pick limits from your own texts: in
+the sample above a prompt and its next one drifted 0.15 on average, so one fixed limit will not
+suit every kind of writing.
+
 ## Readout: lean, focus and missing foundations (0.14.0)
 
 `read_readout(prompt)` gives a short readout from one reading. `lean` names the leading faces

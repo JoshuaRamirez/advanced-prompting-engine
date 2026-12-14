@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-14
+
+### Added — `ape-drift`: drift and fit checks from the command line
+- A new command, `ape-drift`, gives `read_drift`'s reading to any caller that runs commands
+  rather than Python: `--brief`/`--brief-file` and `--writing`/`--writing-file`, or a JSON
+  object `{"brief", "writing"}` on stdin; `--line` prints only the one-line reading.
+- Two named checks turn the reading into a decision: `--min-fit F` (the writing fits its
+  brief when `fit >= F`) and `--max-drift D` (it has not drifted when `drift <= D`); the
+  limits may also come as `min_fit` and `max_drift` in the stdin object. The output then
+  carries `checks: {name: {limit, value, pass}}`.
+- Exit codes a caller can branch on: 0 the reading's checks pass, 1 a check failed, 2 bad
+  input, 3 no reading (a text has no known words; the check's `pass` is null, neither passed
+  nor failed). No new dependency.
+
 ## [0.15.0] - 2026-12-14
 
 ### Added — measurement store and the trajectory of a thread of prompts
