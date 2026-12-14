@@ -81,6 +81,7 @@ Read the scores as the engine computes them, not as amounts:
 | `extend_schema` | Authoring — add constructs and relations with contradiction detection |
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
+| `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
 
 ## Leans: reading a prompt with its context (0.10.0)
 
@@ -164,6 +165,26 @@ result["faces"]["ethics"]   # {"brief": ..., "writing": ..., "delta": ..., "brie
 On a sample of real prompts, a prompt and the next one in the same conversation drifted about
 0.15 on average and two prompts from different conversations about 0.24; a drift reading tells the
 two apart about 7 times in 10. Short texts carry few words, so read `thin` before trusting a number.
+
+## Readout: lean, focus and missing foundations (0.14.0)
+
+`read_readout(prompt)` gives a short readout from one reading. `lean` names the leading faces
+with each one's stance on its two axes (toward a pole, slightly toward it, or centre), `focus`
+the faces that stand out, `control` the structural, bias and mixed shares, and `missing` the
+foundations the prompt leaves out: `unplaced` when the engine found no words for a face,
+`low` when it placed the face but read it well under the rest.
+
+```python
+from advanced_prompting_engine import read_readout
+
+r = read_readout("Refactor this function to remove the duplicated parsing, then add a unit test.")
+r["line"]        # "leans ontology (...), ...; focused on ...; structural control 0.xx; missing ..."
+r["lean"][0]     # {"face", "weight", "relevance_z", "stance": {"x": {...}, "y": {...}}}
+r["missing"]     # [{"face": ..., "why": "unplaced" | "low", "relevance_z": ...}]
+```
+
+Every part names the value it comes from in `r["reading"]`, the lean reading it was built on.
+Most prompts sit near the centre of each axis, so a stance is usually "slightly" one way.
 
 ## Example: Natural Language Intent
 

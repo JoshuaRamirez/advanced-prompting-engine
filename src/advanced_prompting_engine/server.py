@@ -98,7 +98,8 @@ def create_server(db_path: str | None = None) -> FastMCP:
             "A general-purpose prompt inference and measurement engine. Infers what a "
             "prompt is reaching for, measures it across 12 philosophical dimensions "
             "with the words behind each score, and returns a construction basis for "
-            "prompt creation. Use read_lean to read a prompt, read_drift to measure how "
+            "prompt creation. Use read_lean to read a prompt, read_readout for its "
+            "lean, focus and missing foundations, read_drift to measure how "
             "far writing has drifted from its brief, and create_prompt_basis "
             "(the primary tool) to build one."
         ),
@@ -265,6 +266,21 @@ def create_server(db_path: str | None = None) -> FastMCP:
         from advanced_prompting_engine.lean.drift import read_drift as _read_drift
 
         return json.dumps(_read_drift(brief, writing), default=_json_default)
+
+    @mcp.tool()
+    def read_readout(prompt: str) -> str:
+        """A short readout of a prompt: its lean, its focus, and the foundations it is missing.
+
+        Fast (Stage 1 only, milliseconds). 'lean' names the leading faces with
+        each one's stance on its two axes (toward a pole, slightly toward it, or
+        centre); 'focus' the faces that stand out (relevance z >= 1); 'control'
+        the structural, bias and mixed shares of the placed faces; 'missing'
+        the faces left out, 'unplaced' (no words for it) apart from 'low'
+        (placed, relevance z <= -1).
+        """
+        from advanced_prompting_engine.lean.readout import read_readout as _read_readout
+
+        return json.dumps(_read_readout(prompt), default=_json_default)
 
     # --- Resources ---
 

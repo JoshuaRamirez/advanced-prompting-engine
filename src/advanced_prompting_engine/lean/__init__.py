@@ -17,6 +17,7 @@ from advanced_prompting_engine.lean.context import (
 )
 from advanced_prompting_engine.lean.core import Lean, read_lean, read_text, shift
 from advanced_prompting_engine.lean.drift import read_drift
+from advanced_prompting_engine.lean.readout import read_readout, readout_of
 
 __all__ = [
     "CommandExpander",
@@ -31,6 +32,8 @@ __all__ = [
     "gather_context",
     "read_drift",
     "read_lean",
+    "read_readout",
     "read_text",
+    "readout_of",
     "shift",
 ]
