@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-14
+
+### Added — pluggable optional cloud embeddings (ADR-015)
+- Pluggable embedding providers in `advanced_prompting_engine.providers` (`LocalEmbeddingProvider`
+  by default, plus `OpenAIEmbeddingProvider` and `GeminiEmbeddingProvider`) configured via
+  `EmbeddingConfig.from_env()` (`APE_EMBEDDING_PROVIDER`, model, dimension, and timeout settings).
+- Optional package extras `advanced-prompting-engine[openai]` and `advanced-prompting-engine[gemini]`
+  with lazy imports: the default offline path needs no API keys and no new dependencies, and
+  selecting a cloud provider without its extra raises an explicit `ImportError` naming the extra.
+- `CloudSemanticBridge` (`advanced_prompting_engine.math.cloud_bridge`) projects normalized cloud
+  vectors onto the 12 faces, 24 calibrated axes, and 3 phases, supporting `.npz` archives or
+  provider-calibrated anchors (`build_from_provider`), plus `scripts/build_cloud_anchors.py`.
+- `IntentParser` and `PipelineRunner` support optional cloud embeddings with graceful fallback to
+  the local BGE `GeometricBridge` on missing credentials, timeouts, or API errors, while keeping
+  the spread-relative relevance cut and phase floor shift.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added — `ape-drift`: drift and fit checks from the command line

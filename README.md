@@ -40,6 +40,25 @@ Add to your `.mcp.json`:
 }
 ```
 
+### Optional Cloud Embeddings
+
+By default, the engine runs offline using pre-computed BGE 1024d artifacts with no API keys and no extra dependencies. To opt into live cloud embeddings, install the provider extra (`[openai]` or `[gemini]`) and set environment variables:
+
+```bash
+pip install "advanced-prompting-engine[openai]"
+# or
+pip install "advanced-prompting-engine[gemini]"
+```
+
+| Environment Variable | Options / Default | Description |
+|---|---|---|
+| `APE_EMBEDDING_PROVIDER` | `local` (default), `openai`, `gemini` | Embedding provider for Stage 1 intent parsing |
+| `APE_OPENAI_API_KEY` / `OPENAI_API_KEY` | — | OpenAI API key (when provider is `openai`) |
+| `APE_OPENAI_MODEL` / `APE_OPENAI_DIMENSIONS` | `text-embedding-3-large` / `3072` | OpenAI model and output dimensions |
+| `APE_GEMINI_API_KEY` / `GEMINI_API_KEY` / `GOOGLE_API_KEY` | — | Gemini API key (when provider is `gemini`) |
+| `APE_GEMINI_MODEL` / `APE_GEMINI_DIMENSIONS` | `gemini-embedding-001` / `2048` | Gemini model and output dimensions |
+| `APE_EMBEDDING_TIMEOUT` | `5.0` | API timeout in seconds before falling back to local BGE |
+
 ## What It Does
 
 The engine positions your intent in a 12-dimensional philosophical manifold:

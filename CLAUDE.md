@@ -28,7 +28,7 @@ The engine does not generate prompts. It measures intent across 12 philosophical
 | `docs/CONSTRUCT-v2.md` | Standalone Construct specification — what faces, points, spectrums, nexi, gems, spokes ARE |
 | `docs/CONSTRUCT-v2-questions.md` | All 144 construction question templates by zone |
 | `docs/DESIGN.md` | Full engine design specification |
-| `docs/adr/` | Architecture Decision Records (12 total) |
+| `docs/adr/` | Architecture Decision Records (15 total) |
 
 ## Key Design Decisions
 
@@ -49,6 +49,8 @@ See `docs/adr/` for full Architecture Decision Records:
 | 011 | Nexus-gem-spoke inter-face architecture with cube stratification |
 | 012 | Spoke as computable behavioral signature (4 properties + classification) |
 | 013 | BGE-large-en-v1.5 as sole embedding source at native 1024d |
+| 014 | Directional resonance per cube pair |
+| 015 | Pluggable cloud vector embeddings (opt-in `[openai]` / `[gemini]` extras) |
 
 ## Dependencies
 
@@ -133,6 +135,7 @@ advanced-prompting-engine/
 │       │   └── multi_pass.py                  # stress_test, triangulate, deepen
 │       ├── math/
 │       │   ├── __init__.py
+│       │   ├── cloud_bridge.py                # Cloud semantic bridge (opt-in continuous vector projection)
 │       │   ├── tension.py                     # Positional tension (coordinate distance × cube tier weight)
 │       │   ├── tfidf.py                       # TF-IDF implementation (numpy only, no sklearn)
 │       │   ├── spoke.py                       # Spoke shape computation (strength, consistency, polarity, contribution)
@@ -140,6 +143,7 @@ advanced-prompting-engine/
 │       │   ├── harmonization.py               # Paired face resonance (bidirectional positional alignment)
 │       │   └── optimization.py                # Pareto front computation
 │       ├── data/                               # Pre-computed semantic bridge artifacts (BGE-derived)
+│       ├── providers/                          # Pluggable embedding providers (local default; lazy [openai]/[gemini])
 │       └── tools/
 │           ├── __init__.py
 │           ├── create_prompt_basis.py         # Primary tool — invokes pipeline
