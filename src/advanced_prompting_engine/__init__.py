@@ -19,7 +19,7 @@ each step's drift from the thread before it, the faces rising and falling), and
 a thread can be measured as it grows.
 """
 
-__version__ = "0.17.0"
+__version__ = "0.17.1"
 
 __all__ = ["MeasurementStore", "__version__", "read_drift", "read_lean", "read_readout", "read_trajectory"]
 
