@@ -74,6 +74,9 @@ class FaceReading:
     # The axis-projection confidence the weight was scaled by, in [0, 1];
     # None when the face was not placed (``evidence`` is "unmatched").
     confidence: float | None = None
+    # Where the face sits on its two axes, each 0 (low pole) to 11 (high pole):
+    # {"x": int, "y": int}. None when the face was not placed.
+    position: dict | None = None
 
 
 @dataclass
@@ -122,6 +125,7 @@ def read_text(text: str, variant: str = "raw") -> Lean:
                 grounds[face],
                 round(float(disc[face]), 4),
                 round(float(entry["confidence"]), 3),
+                {"x": int(entry["x"]), "y": int(entry["y"])},
             )
 
     order = sorted(ALL_FACES, key=lambda f: (faces[f].weight, faces[f].relevance_z), reverse=True)

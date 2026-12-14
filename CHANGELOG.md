@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.14.0] - 2026-12-13
+
+### Added — readout: a prompt's lean, its focus, and the foundations it is missing
+- `read_readout(prompt)` (also `advanced_prompting_engine.lean.read_readout`, `readout_of` for
+  a reading already made, and the `read_readout` MCP tool) gives one short readout from one
+  reading: `lean` names the leading faces with each one's stance on its two axes (toward a
+  pole, slightly toward it, or centre); `focus` the faces whose relevance stands at least one
+  standard deviation over the prompt's mean (focused, moderate, broad or diffuse); `control`
+  the structural, bias and mixed shares of the placed faces' weights; `missing` the faces the
+  prompt leaves out, `unplaced` (no words for it) apart from `low` (placed, relevance at least
+  one standard deviation under the mean). Unplaced faces are never reported as a weight.
+- Every lean face carries `position` (`{"x", "y"}` on the 12-point grid; null when unplaced).
+- On 1,012 real prompts, the one-line lean names three neglected faces each time; 1,010 of
+  those 3,036 were placed and not low. The readout does not call those missing: it names 2.0
+  missing faces on average, 265 of them unplaced.
+- On those prompts most axis positions sit at 4 to 7 (only 14% in the outer thirds), so the
+  readout says "slightly" for positions next to the centre rather than calling them a pole.
+- The README has a readout section (its example is run by the tests).
+
 ## [0.13.0] - 2026-12-13
 
 ### Added — drift: how far writing has moved from its brief
