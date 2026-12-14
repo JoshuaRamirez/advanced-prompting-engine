@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.1] - 2026-12-14
+
+### Fixed — the MCP server starts from a fresh install
+- `mcp` is now held below 2 (`mcp>=1.0,<2`). mcp 2 renamed `FastMCP` and removed
+  `mcp.server.fastmcp`, so a fresh install, which resolved mcp 2.x, could import the package
+  but not start the server. CI now imports the server from the built wheel, not only the
+  package.
+
 ## [0.17.0] - 2026-12-14
 
 ### Added — grounds in the construction basis
