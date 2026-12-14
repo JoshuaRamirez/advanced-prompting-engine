@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-14
+
+### Added — measurement store and the trajectory of a thread of prompts
+- `read_trajectory(texts, window=None)` (also `advanced_prompting_engine.lean.read_trajectory`,
+  `trajectory_of` for records already made, and the `read_trajectory` MCP tool) reads a list
+  of texts in order on their raw face scores: the thread's `signature` (each face's mean raw
+  score over its readable texts) and the faces it leads with, each step's
+  `drift_from_previous` and `drift_from_signature` (the measure `read_drift` uses, against
+  the thread before the step or its last `window` texts), each face's `trend` (slope per
+  step), and the faces `rising` and `falling` once three texts are readable. Thin texts are
+  listed and left out of the measures.
+- `MeasurementStore(path)` keeps each text's measurement (raw scores, confidences, known
+  words, sha256 and length; never the text) in a JSON Lines file, grouped by thread, with
+  `add`, `records`, `threads` and `trajectory`. No new dependency.
+- On 321 steps of real prompt conversations, a conversation's running signature tells its
+  next prompt from another conversation's (AUC 0.586) better than the previous prompt alone
+  does (0.541). Both are modest: long conversations range over many subjects.
+- The README has a trajectory section (its example is run by the tests).
+
 ## [0.14.0] - 2026-12-13
 
 ### Added — readout: a prompt's lean, its focus, and the foundations it is missing

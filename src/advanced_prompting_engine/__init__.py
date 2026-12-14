@@ -13,11 +13,15 @@ ground each face's score::
 from the brief it was written to, on the raw face scores. ``read_readout(prompt)``
 gives a short readout: the lean with each leading face's stance on its two axes,
 how focused the prompt is, its control mix, and the foundations it is missing.
+``read_trajectory(texts)`` measures a thread of texts in order (its signature,
+each step's drift from the thread before it, the faces rising and falling), and
+``MeasurementStore(path)`` keeps each text's measurement, without the text, so
+a thread can be measured as it grows.
 """
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
-__all__ = ["__version__", "read_drift", "read_lean", "read_readout"]
+__all__ = ["MeasurementStore", "__version__", "read_drift", "read_lean", "read_readout", "read_trajectory"]
 
 
 def __getattr__(name):
@@ -34,4 +38,8 @@ def __getattr__(name):
         from advanced_prompting_engine.lean.readout import read_readout
 
         return read_readout
+    if name in ("read_trajectory", "MeasurementStore"):
+        from advanced_prompting_engine.lean import store
+
+        return getattr(store, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

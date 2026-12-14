@@ -282,6 +282,31 @@ def create_server(db_path: str | None = None) -> FastMCP:
 
         return json.dumps(_read_readout(prompt), default=_json_default)
 
+    @mcp.tool()
+    def read_trajectory(prompts: list | str, window: int | None = None) -> str:
+        """Measure a thread of prompts in order: its signature, drift and trend.
+
+        Fast (Stage 1 only, milliseconds per prompt). 'prompts' is a list of
+        strings in the order they were written (one conversation, or a
+        document's drafts). Returns the thread's 'signature' (mean raw score of
+        each face), each step's drift from the previous prompt and from the
+        thread before it (the last 'window' prompts, or all), and the faces
+        'rising' and 'falling' across the thread. Texts with too few known
+        words are listed as thin and not measured.
+        """
+        from advanced_prompting_engine.lean.store import read_trajectory as _read_trajectory
+
+        if isinstance(prompts, str):
+            try:
+                prompts = json.loads(prompts)
+            except json.JSONDecodeError:
+                prompts = [prompts]
+        try:
+            result = _read_trajectory(prompts, window)
+        except (ValueError, TypeError) as exc:
+            return json.dumps({"status": "error", "message": str(exc)})
+        return json.dumps(result, default=_json_default)
+
     # --- Resources ---
 
     # Per-face action guidance for interpreting activation strength
