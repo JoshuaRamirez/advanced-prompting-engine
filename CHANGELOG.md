@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.17.0] - 2026-12-14
+
+### Added — grounds in the construction basis
+- `create_prompt_basis` now gives each face of its `coordinate` the same `grounds` as
+  `read_lean`: the prompt words that pull the face's relevance up, strongest first, each with
+  its `pull`. A client reading the full basis can see why a face scored as it did without a
+  second call. A pre-formed coordinate (no words) gets an empty list on every face.
+- The compact output's `coordinate` and the focused output's `top_faces` carry the ground
+  words alone (no pulls), so they stay small.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added — `ape-drift`: drift and fit checks from the command line

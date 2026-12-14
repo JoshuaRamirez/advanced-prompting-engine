@@ -51,6 +51,7 @@ def _compact(basis: dict) -> dict:
                 "y": v["y"],
                 "weight": v["weight"],
                 "control_type": v.get("control_type"),
+                "grounds": [g["word"] for g in v.get("grounds", [])],
             }
             for b, v in basis.get("coordinate", {}).items()
         },
@@ -114,6 +115,7 @@ def _focused(basis: dict) -> dict:
             "weight": round(weight, 2),
             "position_summary": cq.get("position_summary"),
             "construction_question": cq.get("template"),
+            "grounds": [g["word"] for g in coordinate.get(face, {}).get("grounds", [])],
         })
 
     return {

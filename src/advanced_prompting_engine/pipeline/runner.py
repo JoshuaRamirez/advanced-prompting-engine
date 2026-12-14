@@ -30,6 +30,7 @@ class PipelineRunner:
         # Initialize geometric bridge (degrades gracefully if artifacts missing)
         geometric_bridge = GeometricBridge()
         geometric_bridge.load()
+        self._bridge = geometric_bridge
 
         self._stages = [
             IntentParser(geometric_bridge),                     # Stage 1
@@ -55,4 +56,24 @@ class PipelineRunner:
         for stage in self._stages:
             stage.execute(state)
 
-        return state.construction_basis
+        basis = state.construction_basis
+        self._attach_grounds(basis, raw_input)
+        return basis
+
+    def _attach_grounds(self, basis: dict | None, raw_input: str | dict) -> None:
+        """Give each face of the coordinate the words that ground it.
+
+        ``grounds`` is the same list ``read_lean`` gives: the prompt words that
+        pull the face's relevance up, strongest first, each with its ``pull``.
+        A pre-formed coordinate has no words, so its faces get an empty list.
+        """
+        coordinate = (basis or {}).get("coordinate")
+        if not coordinate:
+            return
+        grounds: dict[str, list[dict]] = {}
+        if isinstance(raw_input, str) and raw_input.strip():
+            tokens = self._stages[0]._tokenize(raw_input.strip())
+            grounds = self._bridge.face_grounds(tokens) if tokens else {}
+        for face, entry in coordinate.items():
+            if isinstance(entry, dict):
+                entry["grounds"] = list(grounds.get(face, []))
