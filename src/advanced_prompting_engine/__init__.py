@@ -16,12 +16,14 @@ how focused the prompt is, its control mix, and the foundations it is missing.
 ``read_trajectory(texts)`` measures a thread of texts in order (its signature,
 each step's drift from the thread before it, the faces rising and falling), and
 ``MeasurementStore(path)`` keeps each text's measurement, without the text, so
-a thread can be measured as it grows.
+a thread can be measured as it grows. ``create_prompt_basis(intent=...)`` is
+the full construction basis (all eight stages, as the MCP tool returns it),
+without starting the server.
 """
 
-__version__ = "0.17.1"
+__version__ = "0.18.0"
 
-__all__ = ["MeasurementStore", "__version__", "read_drift", "read_lean", "read_readout", "read_trajectory"]
+__all__ = ["MeasurementStore", "__version__", "create_prompt_basis", "read_drift", "read_lean", "read_readout", "read_trajectory"]
 
 
 def __getattr__(name):
@@ -38,6 +40,10 @@ def __getattr__(name):
         from advanced_prompting_engine.lean.readout import read_readout
 
         return read_readout
+    if name == "create_prompt_basis":
+        from advanced_prompting_engine.basis import create_prompt_basis
+
+        return create_prompt_basis
     if name in ("read_trajectory", "MeasurementStore"):
         from advanced_prompting_engine.lean import store
 

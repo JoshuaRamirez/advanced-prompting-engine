@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-12-14
+
+### Added — the construction basis as a plain Python call
+- `from advanced_prompting_engine import create_prompt_basis` runs the same eight stages as the
+  `create_prompt_basis` MCP tool and returns the same construction basis as a dict, with
+  `intent` or `coordinate` and the `compact` and `focused` modes, without starting the server
+  or importing the MCP SDK. Bad input raises `ValueError` where the tool returns an error
+  status. It builds the canonical graph in memory once per process and reads the shipped graph
+  only: constructs added with `extend_schema` live in the server's database.
+- The README's natural-language example is now that call, so the README test runs it.
+
 ## [0.17.1] - 2026-12-14
 
 ### Fixed — the MCP server starts from a fresh install

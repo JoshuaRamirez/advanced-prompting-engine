@@ -233,8 +233,17 @@ another conversation's prompt a little better than the previous prompt alone doe
 
 ## Example: Natural Language Intent
 
-```
-create_prompt_basis(intent="Design an ethical framework for autonomous vehicle decision-making")
+The same basis the `create_prompt_basis` MCP tool returns is a plain Python call (0.18.0), with no
+server to start: it builds the canonical graph in memory once per process (about a second) and
+reads the shipped graph only (constructs added with `extend_schema` live in the server's database).
+
+```python
+from advanced_prompting_engine import create_prompt_basis
+
+basis = create_prompt_basis(intent="Design an ethical framework for autonomous vehicle decision-making")
+basis["coordinate"]["ethics"]                    # x, y, weight, grounds, ... for each of the 12 faces
+focused = create_prompt_basis(intent="Design an ethical framework for autonomous vehicles", focused=True)
+focused["top_faces"][0]["face"]                  # the guidance-centric reading
 ```
 
 The engine locates this intent across all 12 philosophical dimensions and returns:
@@ -277,7 +286,7 @@ The output tells you: within this intent, knowledge validation (epistemology 0.7
 
 ## Example: Pre-formed Coordinate
 
-For precise control, pass a coordinate to the `create_prompt_basis` MCP tool directly:
+For precise control, pass a coordinate (to the MCP tool, or to the Python call) instead of an intent:
 
 ```text
 coordinate = {
