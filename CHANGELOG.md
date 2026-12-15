@@ -81,7 +81,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   second call. A pre-formed coordinate (no words) gets an empty list on every face.
 - The compact output's `coordinate` and the focused output's `top_faces` carry the ground
   words alone (no pulls), so they stay small.
->>>>>>> origin/main
 
 ## [0.16.0] - 2026-12-14
 
