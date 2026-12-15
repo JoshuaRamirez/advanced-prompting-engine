@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-12-14
+
+### Added — the words against a face, and a flag when the strongest pull ranks least
+- Every face of a lean reading carries `against`: the words that pull its relevance down,
+  strongest first, each with a negative pull (`GeometricBridge.face_against`). A face's grounds
+  and against words together sum to its `raw_score`.
+- A lean reading carries `disagreements`: when the face that holds the strongest single word
+  pull of the reading is among the neglected three, it names that face, the word, its pull, the
+  face's relevance rank and the words against it, with a one-line `why`. Before, such a reading
+  showed a strong ground on a face ranked least with nothing to explain it. The cause is not the
+  rescale or the axis confidence: one word's pull is only part of a face's relevance, and the
+  other words can pull it below the rest. Weights, leading and neglected faces are unchanged.
+
 ## [0.18.0] - 2026-12-14
 
 ### Added — the construction basis as a plain Python call
