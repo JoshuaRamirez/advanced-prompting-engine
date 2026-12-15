@@ -134,7 +134,7 @@ reading["line"]                                  # the inference: what it leans 
 face = reading["raw"]["leading"][0]
 reading["raw"]["faces"][face]                    # the measurement: weight, raw_score, confidence, grounds
 # {"weight": ..., "relevance_z": ..., "evidence": "intent", "grounds": [{"word": "...", "pull": ...}, ...],
-#  "raw_score": ..., "confidence": ...}
+#  "raw_score": ..., "confidence": ..., "against": [{"word": "...", "pull": -...}, ...]}
 ```
 
 A face's `weight` is its rank within this one prompt: the twelve scores are rescaled so the
@@ -144,7 +144,23 @@ that rescale (the same measure in every prompt; it can be negative). `confidence
 the engine is of where the face sits; it is `null` when the face was not placed at all
 (`evidence` is `"unmatched"`), and such a face's weight of 0.1 is a default, not a reading.
 
-The `read_lean` MCP tool and the `ape-lean` command return the same grounds.
+Each face also carries its **against** words (0.19.0): the words that pull its relevance down,
+strongest first, each with a negative pull. Grounds and against words together sum to the
+face's `raw_score`. So one word can pull a face harder than any word pulls any other face while
+the rest of the prompt pulls it below the others. When that face lands among the neglected
+three, the reading says so in `disagreements`, naming the word, the words against it and where
+the face's relevance ranks:
+
+```python
+from advanced_prompting_engine import read_lean
+
+reading = read_lean("we owe the data pipeline schema tests and a benchmark", mode="raw")
+reading["raw"]["disagreements"][0]["why"]
+# "'owe' pulls ethics harder than any word pulls any face, but ... pull it down: its relevance ranks 11 of 12"
+```
+
+The `read_lean` MCP tool and the `ape-lean` command return the same grounds, against words and
+disagreements.
 
 ## Drift: how far writing has moved from its brief (0.13.0)
 
