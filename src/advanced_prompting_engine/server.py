@@ -9,6 +9,7 @@ from __future__ import annotations
 import atexit
 import json
 import logging
+import os
 
 import networkx as nx
 from mcp.server.fastmcp import FastMCP
@@ -30,7 +31,23 @@ from advanced_prompting_engine.tools.extend_schema import handle_extend_schema
 from advanced_prompting_engine.tools.interpret_basis import handle_interpret_basis
 
 
-def create_server(db_path: str | None = None) -> FastMCP:
+MEASUREMENT_STORE_ENV = "APE_MEASUREMENT_STORE"
+
+
+def measurement_store_path(db_path: str, measurement_path: str | None = None) -> str:
+    """Where the server keeps its measurement store.
+
+    The argument, else ``$APE_MEASUREMENT_STORE``, else ``measurements.jsonl``
+    beside the server's database.
+    """
+    return (
+        measurement_path
+        or os.environ.get(MEASUREMENT_STORE_ENV)
+        or os.path.join(os.path.dirname(db_path) or ".", "measurements.jsonl")
+    )
+
+
+def create_server(db_path: str | None = None, measurement_path: str | None = None) -> FastMCP:
     """Create and configure the MCP server with all components."""
 
     # --- Database + Graph ---
@@ -100,7 +117,9 @@ def create_server(db_path: str | None = None) -> FastMCP:
             "with the words behind each score, and returns a construction basis for "
             "prompt creation. Use read_lean to read a prompt, read_readout for its "
             "lean, focus and missing foundations, read_drift to measure how "
-            "far writing has drifted from its brief, and create_prompt_basis "
+            "far writing has drifted from its brief, store_measure and "
+            "store_trajectory to keep a thread of prompts and read where it is "
+            "going, and create_prompt_basis "
             "(the primary tool) to build one."
         ),
     )
@@ -304,6 +323,58 @@ def create_server(db_path: str | None = None) -> FastMCP:
         try:
             result = _read_trajectory(prompts, window)
         except (ValueError, TypeError) as exc:
+            return json.dumps({"status": "error", "message": str(exc)})
+        return json.dumps(result, default=_json_default)
+
+    from advanced_prompting_engine.lean.store import MeasurementStore
+
+    measurements = MeasurementStore(measurement_store_path(store.db_path, measurement_path))
+
+    def _thread_name(thread) -> str | None:
+        return thread.strip() if isinstance(thread, str) and thread.strip() else None
+
+    @mcp.tool()
+    def store_measure(text: str, thread: str = "default") -> str:
+        """Measure one prompt and keep it in a thread, for store_trajectory.
+
+        Fast (Stage 1 only). Appends the prompt's measurement (raw face
+        scores and confidences, its sha256 and length; never the text) to
+        'thread' in the server's measurement store and returns the record,
+        with the thread's length and its trajectory line so far. Call it once
+        per prompt as a conversation or a document's drafts grow.
+        """
+        name = _thread_name(thread)
+        if name is None:
+            return json.dumps({"status": "error", "message": "thread must be a non-empty string"})
+        if not isinstance(text, str):
+            return json.dumps({"status": "error", "message": "text must be a string"})
+        rec = measurements.add(text, name)
+        so_far = measurements.trajectory(name)
+        return json.dumps(
+            {"record": rec, "thread": name, "steps": len(so_far["steps"]), "line": so_far["line"]},
+            default=_json_default,
+        )
+
+    @mcp.tool()
+    def store_trajectory(thread: str | None = None, window: int | None = None) -> str:
+        """Read a kept thread's trajectory: its signature, drift and trend.
+
+        Fast (no text is re-read). With 'thread', returns what read_trajectory
+        returns for the prompts kept in it by store_measure, in the order they
+        were kept ('window' as there). Without it, lists the threads in the
+        store with their number of steps.
+        """
+        name = _thread_name(thread)
+        if name is None:
+            counts: dict[str, int] = {}
+            for rec in measurements.records():
+                counts[rec["thread"]] = counts.get(rec["thread"], 0) + 1
+            return json.dumps({"threads": [{"thread": t, "steps": n} for t, n in counts.items()]})
+        if name not in measurements.threads():
+            return json.dumps({"status": "error", "message": f"no thread named {name!r} in the store"})
+        try:
+            result = measurements.trajectory(name, window)
+        except ValueError as exc:
             return json.dumps({"status": "error", "message": str(exc)})
         return json.dumps(result, default=_json_default)
 
