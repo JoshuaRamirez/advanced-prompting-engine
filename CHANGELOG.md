@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0] - 2026-12-15
+
+### Added — the measurement store through the MCP server
+
+- `store_measure(text, thread="default")` MCP tool: measures one prompt and keeps its
+  record (raw face scores, confidences, sha256 and length; never the text) in a thread
+  of the server's measurement store. Returns the record, the thread's length and its
+  trajectory line so far.
+- `store_trajectory(thread=None, window=None)` MCP tool: a kept thread's trajectory,
+  the same as `read_trajectory` on the same texts, without re-reading them; with no
+  thread, the threads in the store and their number of steps.
+- The store is `measurements.jsonl` beside the server's database
+  (`~/.advanced-prompting-engine/` by default), or the path in
+  `$APE_MEASUREMENT_STORE`, or `create_server(measurement_path=...)`.
+  `server.measurement_store_path()` says which.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added — pluggable optional cloud embeddings (ADR-015)
