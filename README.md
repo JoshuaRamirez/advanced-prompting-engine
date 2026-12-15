@@ -152,6 +152,8 @@ three, the reading says so in `disagreements`, naming the word, the words agains
 the face's relevance ranks:
 
 ```python
+from advanced_prompting_engine import read_lean
+
 reading = read_lean("we owe the data pipeline schema tests and a benchmark", mode="raw")
 reading["raw"]["disagreements"][0]["why"]
 # "'owe' pulls ethics harder than any word pulls any face, but ... pull it down: its relevance ranks 11 of 12"
