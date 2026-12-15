@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-15
+
+### Added — raw scores and confidence in the construction basis
+- Every face of `create_prompt_basis`'s `coordinate` carries `raw_score`: the face's relevance
+  before the within-prompt rescale, the same number `read_lean` gives since 0.12.0. The weights
+  are ranks within one prompt; `raw_score` is what compares faces between prompts. A pre-formed
+  coordinate has no words, so its faces carry `raw_score: null`.
+- The `compact` coordinate and the `focused` top faces carry `raw_score` and `confidence` as
+  `read_lean` gives them: confidence rounded to three places, and `null` for a face the engine
+  could not place (it sits at the grid centre by default). Before, neither form said which faces
+  were placed.
+- The full coordinate keeps its numeric `confidence` (0.0 for an unplaced face) and its `source`,
+  so existing callers read it as before.
+- The compact form grows by about 500 bytes (median 7,808 to 8,317 on 200 sample prompts).
+  Its size test's cap goes from 8,000 to 9,000 bytes; it is still more than five times smaller
+  than the full basis.
+
 ## [0.19.0] - 2026-12-14
 
 ### Added — the words against a face, and a flag when the strongest pull ranks least

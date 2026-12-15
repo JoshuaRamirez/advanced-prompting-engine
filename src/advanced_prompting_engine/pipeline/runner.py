@@ -61,7 +61,7 @@ class PipelineRunner:
         return basis
 
     def _attach_grounds(self, basis: dict | None, raw_input: str | dict) -> None:
-        """Give each face of the coordinate the words that ground it.
+        """Give each face of the coordinate the words that ground it, and its raw score.
 
         ``grounds`` is the same list ``read_lean`` gives: the prompt words that
         pull the face's relevance up, strongest first, each with its ``pull``.
@@ -71,9 +71,14 @@ class PipelineRunner:
         if not coordinate:
             return
         grounds: dict[str, list[dict]] = {}
+        raw: dict[str, float] | None = None
         if isinstance(raw_input, str) and raw_input.strip():
             tokens = self._stages[0]._tokenize(raw_input.strip())
             grounds = self._bridge.face_grounds(tokens) if tokens else {}
+            raw = self._bridge.face_relevance(tokens) if tokens else {}
         for face, entry in coordinate.items():
             if isinstance(entry, dict):
                 entry["grounds"] = list(grounds.get(face, []))
+                # The face's relevance before the within-prompt rescale, as
+                # read_lean's ``raw_score``; None for a pre-formed coordinate.
+                entry["raw_score"] = None if raw is None else round(float(raw.get(face, 0.0)), 4)

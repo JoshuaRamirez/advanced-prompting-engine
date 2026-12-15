@@ -42,6 +42,13 @@ def handle_create_prompt_basis(
         return {"status": "error", "message": f"Pipeline error: {e}"}
 
 
+def _lean_confidence(entry: dict) -> float | None:
+    """A face's confidence as read_lean gives it: None when the face was not placed."""
+    if entry.get("source") == "default" or entry.get("confidence") is None:
+        return None
+    return round(float(entry["confidence"]), 3)
+
+
 def _compact(basis: dict) -> dict:
     """Filter construction basis to essential fields only (~2KB vs ~52KB)."""
     return {
@@ -52,6 +59,8 @@ def _compact(basis: dict) -> dict:
                 "weight": v["weight"],
                 "control_type": v.get("control_type"),
                 "grounds": [g["word"] for g in v.get("grounds", [])],
+                "raw_score": v.get("raw_score"),
+                "confidence": _lean_confidence(v),
             }
             for b, v in basis.get("coordinate", {}).items()
         },
@@ -116,6 +125,8 @@ def _focused(basis: dict) -> dict:
             "position_summary": cq.get("position_summary"),
             "construction_question": cq.get("template"),
             "grounds": [g["word"] for g in coordinate.get(face, {}).get("grounds", [])],
+            "raw_score": coordinate.get(face, {}).get("raw_score"),
+            "confidence": _lean_confidence(coordinate.get(face, {})),
         })
 
     return {
