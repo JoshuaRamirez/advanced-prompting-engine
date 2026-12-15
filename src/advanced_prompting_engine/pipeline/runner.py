@@ -108,12 +108,14 @@ class PipelineRunner:
         raw_input: str | dict,
         state: PipelineState | None = None,
     ) -> None:
-        """Give each face of the coordinate the words that ground it, and its raw score.
+        """Give each face of the coordinate the words for and against it, and its raw score.
 
         ``grounds`` is the same list ``read_lean`` gives: the prompt words that
         pull the face's relevance up, strongest first, each with its ``pull``.
+        ``against`` is ``read_lean``'s list of the words that pull it down,
+        strongest first, each with a negative ``pull``.
         A pre-formed coordinate or a cloud-embedded prompt has no per-token
-        grounds, so its faces get an empty list; on the cloud path ``raw_score``
+        pulls, so its faces get empty lists; on the cloud path ``raw_score``
         comes from the cloud bridge's discriminative relevance.
         """
         coordinate = (basis or {}).get("coordinate")
@@ -125,18 +127,22 @@ class PipelineRunner:
             for face, entry in coordinate.items():
                 if isinstance(entry, dict):
                     entry["grounds"] = []
+                    entry["against"] = []
                     entry["raw_score"] = round(float(raw.get(face, 0.0)), 4)
             return
 
         grounds: dict[str, list[dict]] = {}
+        against: dict[str, list[dict]] = {}
         raw_local: dict[str, float] | None = None
         if isinstance(raw_input, str) and raw_input.strip():
             tokens = self._stages[0]._tokenize(raw_input.strip())
             grounds = self._bridge.face_grounds(tokens) if tokens else {}
+            against = self._bridge.face_against(tokens) if tokens else {}
             raw_local = self._bridge.face_relevance(tokens) if tokens else {}
         for face, entry in coordinate.items():
             if isinstance(entry, dict):
                 entry["grounds"] = list(grounds.get(face, []))
+                entry["against"] = list(against.get(face, []))
                 # The face's relevance before the within-prompt rescale, as
                 # read_lean's ``raw_score``; None for a pre-formed coordinate.
                 entry["raw_score"] = (
