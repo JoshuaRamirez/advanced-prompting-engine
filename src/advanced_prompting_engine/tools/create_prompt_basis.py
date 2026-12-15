@@ -59,6 +59,7 @@ def _compact(basis: dict) -> dict:
                 "weight": v["weight"],
                 "control_type": v.get("control_type"),
                 "grounds": [g["word"] for g in v.get("grounds", [])],
+                "against": [a["word"] for a in v.get("against", [])],
                 "raw_score": v.get("raw_score"),
                 "confidence": _lean_confidence(v),
             }
@@ -125,6 +126,7 @@ def _focused(basis: dict) -> dict:
             "position_summary": cq.get("position_summary"),
             "construction_question": cq.get("template"),
             "grounds": [g["word"] for g in coordinate.get(face, {}).get("grounds", [])],
+            "against": [a["word"] for a in coordinate.get(face, {}).get("against", [])],
             "raw_score": coordinate.get(face, {}).get("raw_score"),
             "confidence": _lean_confidence(coordinate.get(face, {})),
         })

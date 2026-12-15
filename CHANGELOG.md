@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-12-15
+
+### Added — the words against a face in the construction basis
+- Every face of `create_prompt_basis`'s `coordinate` carries `against`: the prompt words that
+  pull its relevance down, strongest first, each with a negative `pull`, the same list
+  `read_lean` gives since 0.19.0. With `grounds` beside it, a face's relevance can be read
+  both ways from the basis: what pulled it up and what held it down.
+- The `compact` coordinate and the `focused` top faces carry `against` as a list of words, as
+  they do `grounds`.
+- A pre-formed coordinate and a cloud-embedded prompt have no per-word pulls, so their faces
+  carry `against: []`. Weights, raw scores and grounds are unchanged.
+
 ## [0.22.0] - 2026-12-15
 
 ### Added — the measurement store through the MCP server
