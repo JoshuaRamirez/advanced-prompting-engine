@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "advanced-prompting-engine"
-version = "0.20.0"
+version = "0.21.0"
 description = "General-purpose prompt inference and philosophically grounded measurement engine — MCP server with a 12-face philosophical manifold"
 readme = "README.md"
 license = "MIT"
@@ -49,6 +49,12 @@ build = [
     "torch>=2.0",
     "wordfreq>=3.0",
     "nltk>=3.8",
+]
+openai = [
+    "openai>=1.0",
+]
+gemini = [
+    "google-genai>=1.0",
 ]
 
 [project.scripts]

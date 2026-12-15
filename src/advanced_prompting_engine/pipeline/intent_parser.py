@@ -1,22 +1,34 @@
 """Stage 1 — Intent Parser: natural language -> partial coordinate.
 
-Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 1).
+Authoritative source: CONSTRUCT-v2.md (8-stage forward pass, Stage 1),
+ADR-013 (BGE local embedding), ADR-015 (Pluggable Cloud Vector Embeddings).
 Geometry-integral parsing built from the Construct's own authored layers:
 
-  Phase 1: Face relevance via GeometricBridge discriminative face similarity
-           (IDF-weighted BGE cosine to authored-layer centroids minus mean)
-  Phase 2: Axis projection via GeometricBridge pre-computed direction vectors
-           (IDF-weighted dot product onto high_pole - low_pole direction)
-  Phase 3: Scalar-to-grid mapping via polarity convention (0.0 -> 0, 1.0 -> 11)
+  1. Cloud Path (opt-in): Live high-dimensional vector embeddings (OpenAI,
+     Gemini) projected onto continuous face centroids and axis vectors.
+  2. Local Path (default): Pre-computed BGE 1024d GeometricBridge token/phrase lookup.
 """
 
 from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING
+
+import numpy as np
 
 from advanced_prompting_engine.graph.schema import (
     ALL_FACES,
     GRID_SIZE,
     PipelineState,
 )
+from advanced_prompting_engine.math.cloud_bridge import default_cache_dir
+
+if TYPE_CHECKING:
+    from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge
+    from advanced_prompting_engine.math.semantic import GeometricBridge
+    from advanced_prompting_engine.providers.base import BaseEmbeddingProvider
+
+logger = logging.getLogger(__name__)
 
 # Minimum face relevance (discriminative) to consider a face actively matched.
 # Discriminative scores can be negative; only positive scores indicate above-average relevance.
@@ -78,17 +90,25 @@ _STOP_WORDS = frozenset({
 class IntentParser:
     """Stage 1: Map natural language intent to partial grid coordinates.
 
-    Uses the GeometricBridge to determine face relevance and axis positions
-    from pre-computed BGE-derived artifacts. No TF-IDF cache or query layer
-    needed — all geometry is baked into the bridge at build time.
+    Uses the GeometricBridge by default to determine face relevance and axis
+    positions from pre-computed BGE-derived artifacts. Optionally routes through
+    a pluggable cloud embedding provider and CloudSemanticBridge, falling back
+    to the local GeometricBridge on missing credentials, timeouts, or errors.
 
     Enhanced with greedy longest-match phrase detection: trigrams are checked
     before bigrams before unigrams. Matched phrases consume their component
     words (no double-counting).
     """
 
-    def __init__(self, geometric_bridge):
+    def __init__(
+        self,
+        geometric_bridge: GeometricBridge | None = None,
+        embedding_provider: BaseEmbeddingProvider | None = None,
+        cloud_bridge: CloudSemanticBridge | None = None,
+    ):
         self._bridge = geometric_bridge
+        self._provider = embedding_provider
+        self._cloud_bridge = cloud_bridge
         # Pre-compute phrase lookup structures from the bridge
         self._phrase_vocab: set[str] = set()
         self._surface_to_canonical: dict[str, str] = {}
@@ -116,6 +136,99 @@ class IntentParser:
             state.partial_coordinate = {f: None for f in ALL_FACES}
             return
 
+        # Try cloud embedding path if active and available; lazily load/calibrate
+        # anchors on the first request (remembering failures per process).
+        if (
+            self._provider is not None
+            and self._provider.provider_name != "local"
+            and self._provider.is_available()
+            and self._cloud_bridge is not None
+        ):
+            try:
+                if not self._cloud_bridge.is_loaded:
+                    self._cloud_bridge.ensure_loaded_for_provider(
+                        self._provider,
+                        cache_dir=default_cache_dir(),
+                    )
+                if self._cloud_bridge.is_loaded:
+                    intent_vec = self._provider.embed_text(intent)
+                    if intent_vec is not None:
+                        self._execute_cloud(state, intent_vec)
+                        return
+                    logger.debug("Cloud embedding returned None — falling back to local bridge")
+            except Exception as exc:
+                logger.warning("Cloud embedding failed (%s) — falling back to local bridge", exc)
+
+        self._execute_local(state, intent)
+
+    @staticmethod
+    def _normalize_face_weights(face_scores: dict[str, float]) -> dict[str, float]:
+        score_values = list(face_scores.values())
+        min_score = min(score_values) if score_values else 0.0
+        max_score = max(score_values) if score_values else 0.0
+        score_range = max_score - min_score
+
+        face_weights: dict[str, float] = {}
+        for face in ALL_FACES:
+            raw_score = face_scores.get(face, 0.0)
+            if score_range > 1e-9:
+                normalized = (raw_score - min_score) / score_range
+            else:
+                normalized = 0.5
+            face_weights[face] = 0.1 + 0.9 * normalized
+        return face_weights
+
+    def _execute_cloud(self, state: PipelineState, intent_vec: np.ndarray) -> None:
+        """Execute Stage 1 using high-dimensional cloud vector projections."""
+        if self._cloud_bridge is None:
+            state.partial_coordinate = {f: None for f in ALL_FACES}
+            return
+
+        face_scores = self._cloud_bridge.face_relevance(intent_vec)
+        raw_disc_scores = dict(face_scores)
+
+        if self._cloud_bridge.has_phase_data:
+            phase_weights = self._cloud_bridge.phase_weighting(intent_vec)
+            floor = min(face_scores.values()) if face_scores else 0.0
+            for face in ALL_FACES:
+                face_scores[face] = (face_scores[face] - floor) * (
+                    0.7 + 0.3 * phase_weights.get(face, 0.5)
+                )
+
+        face_weights = self._normalize_face_weights(face_scores)
+        relevance_cut = _relevance_cut(raw_disc_scores)
+
+        partial: dict[str, dict | None] = {}
+        for face in ALL_FACES:
+            x_scalar, x_conf = self._cloud_bridge.axis_projection(intent_vec, face, "x")
+            y_scalar, y_conf = self._cloud_bridge.axis_projection(intent_vec, face, "y")
+
+            avg_confidence = (x_conf + y_conf) / 2.0
+
+            disc_score = raw_disc_scores.get(face, 0.0)
+            if disc_score < relevance_cut and avg_confidence < CONFIDENCE_THRESHOLD:
+                partial[face] = None
+                continue
+
+            ax_x = self._scalar_to_grid(x_scalar)
+            ax_y = self._scalar_to_grid(y_scalar)
+
+            weight = face_weights[face] * (0.7 + 0.3 * avg_confidence)
+            weight = max(0.1, min(1.0, weight))
+
+            partial[face] = {
+                "x": ax_x,
+                "y": ax_y,
+                "weight": weight,
+                "confidence": avg_confidence,
+            }
+
+        state.partial_coordinate = partial
+        state.raw_scores = dict(raw_disc_scores)
+        state.embedding_source = "cloud"
+
+    def _execute_local(self, state: PipelineState, intent: str) -> None:
+        """Execute Stage 1 using local GeometricBridge pre-computed artifacts."""
         tokens = self._tokenize(intent)
 
         # Graceful degradation: if bridge not loaded, all faces get None
@@ -145,21 +258,7 @@ class IntentParser:
                     0.7 + 0.3 * phase_weights.get(face, 0.5)
                 )
 
-        # Normalize face scores to weights in [0.1, 1.0]
-        score_values = list(face_scores.values())
-        min_score = min(score_values) if score_values else 0.0
-        max_score = max(score_values) if score_values else 0.0
-        score_range = max_score - min_score
-
-        face_weights: dict[str, float] = {}
-        for face in ALL_FACES:
-            raw_score = face_scores.get(face, 0.0)
-            if score_range > 1e-9:
-                normalized = (raw_score - min_score) / score_range
-            else:
-                normalized = 0.5
-            face_weights[face] = 0.1 + 0.9 * normalized
-
+        face_weights = self._normalize_face_weights(face_scores)
         relevance_cut = _relevance_cut(raw_disc_scores)
 
         # --- Phase 2 & 3: Axis projection + scalar-to-grid ---
@@ -208,6 +307,7 @@ class IntentParser:
             }
 
         state.partial_coordinate = partial
+        state.embedding_source = "local"
 
     def _tokenize(self, text: str) -> list[str]:
         """Tokenize with greedy longest-match phrase detection.
