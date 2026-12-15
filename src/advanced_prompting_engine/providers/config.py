@@ -1,38 +1,13 @@
 """Configuration parser for embedding providers.
 
-Reads configuration from environment variables (and local .env if present)
-with fallback defaults.
+Reads configuration strictly from explicit environment variables (never
+auto-loading local ``.env`` files from working directories) with safe defaults.
 """
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from pathlib import Path
-
-
-def _load_dotenv() -> None:
-    """Lightweight .env loader without external dependencies."""
-    candidate_paths = [
-        Path.cwd() / ".env",
-        Path(__file__).resolve().parent.parent.parent.parent / ".env",
-    ]
-    for path in candidate_paths:
-        if path.is_file():
-            try:
-                with open(path, "r", encoding="utf-8") as f:
-                    for raw_line in f:
-                        line = raw_line.strip()
-                        if not line or line.startswith("#") or "=" not in line:
-                            continue
-                        key, val = line.split("=", 1)
-                        key = key.strip()
-                        val = val.strip().strip("'\"")
-                        if key and key not in os.environ:
-                            os.environ[key] = val
-            except OSError:
-                pass
-            break
 
 
 def _parse_int_env(name: str, default: int) -> int:
@@ -70,9 +45,7 @@ class EmbeddingConfig:
 
     @classmethod
     def from_env(cls) -> EmbeddingConfig:
-        """Create configuration by reading environment variables and local .env."""
-        _load_dotenv()
-
+        """Create configuration from process environment variables."""
         provider = os.getenv("APE_EMBEDDING_PROVIDER", "local").strip().lower()
         if provider == "google":
             provider = "gemini"

@@ -5,21 +5,83 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.17.0] - 2026-12-14
+## [0.21.0] - 2026-12-15
 
 ### Added — pluggable optional cloud embeddings (ADR-015)
 - Pluggable embedding providers in `advanced_prompting_engine.providers` (`LocalEmbeddingProvider`
-  by default, plus `OpenAIEmbeddingProvider` and `GeminiEmbeddingProvider`) configured via
-  `EmbeddingConfig.from_env()` (`APE_EMBEDDING_PROVIDER`, model, dimension, and timeout settings).
+  by default, plus `OpenAIEmbeddingProvider` and `GeminiEmbeddingProvider`) configured from
+  explicit process environment variables (`APE_EMBEDDING_PROVIDER`, model, dimension, and timeout).
 - Optional package extras `advanced-prompting-engine[openai]` and `advanced-prompting-engine[gemini]`
   with lazy imports: the default offline path needs no API keys and no new dependencies, and
   selecting a cloud provider without its extra raises an explicit `ImportError` naming the extra.
 - `CloudSemanticBridge` (`advanced_prompting_engine.math.cloud_bridge`) projects normalized cloud
-  vectors onto the 12 faces, 24 calibrated axes, and 3 phases, supporting `.npz` archives or
-  provider-calibrated anchors (`build_from_provider`), plus `scripts/build_cloud_anchors.py`.
+  vectors onto the 12 faces, 24 calibrated axes, and 3 phases, supporting model-matched `.npz`
+  archives or lazy first-request provider calibration (`ensure_loaded_for_provider`) with
+  process-lifetime failure memoization, plus `scripts/build_cloud_anchors.py`.
 - `IntentParser` and `PipelineRunner` support optional cloud embeddings with graceful fallback to
-  the local BGE `GeometricBridge` on missing credentials, timeouts, or API errors, while keeping
-  the spread-relative relevance cut and phase floor shift.
+  the local BGE `GeometricBridge` on missing credentials, timeouts, or API errors, populate
+  `raw_score` from the cloud bridge's relevance (with empty `grounds`) on the cloud path, and
+  preserve the spread-relative relevance cut and phase floor shift.
+
+## [0.20.0] - 2026-12-15
+
+### Added — raw scores and confidence in the construction basis
+- Every face of `create_prompt_basis`'s `coordinate` carries `raw_score`: the face's relevance
+  before the within-prompt rescale, the same number `read_lean` gives since 0.12.0. The weights
+  are ranks within one prompt; `raw_score` is what compares faces between prompts. A pre-formed
+  coordinate has no words, so its faces carry `raw_score: null`.
+- The `compact` coordinate and the `focused` top faces carry `raw_score` and `confidence` as
+  `read_lean` gives them: confidence rounded to three places, and `null` for a face the engine
+  could not place (it sits at the grid centre by default). Before, neither form said which faces
+  were placed.
+- The full coordinate keeps its numeric `confidence` (0.0 for an unplaced face) and its `source`,
+  so existing callers read it as before.
+- The compact form grows by about 500 bytes (median 7,808 to 8,317 on 200 sample prompts).
+  Its size test's cap goes from 8,000 to 9,000 bytes; it is still more than five times smaller
+  than the full basis.
+
+## [0.19.0] - 2026-12-14
+
+### Added — the words against a face, and a flag when the strongest pull ranks least
+- Every face of a lean reading carries `against`: the words that pull its relevance down,
+  strongest first, each with a negative pull (`GeometricBridge.face_against`). A face's grounds
+  and against words together sum to its `raw_score`.
+- A lean reading carries `disagreements`: when the face that holds the strongest single word
+  pull of the reading is among the neglected three, it names that face, the word, its pull, the
+  face's relevance rank and the words against it, with a one-line `why`. Before, such a reading
+  showed a strong ground on a face ranked least with nothing to explain it. The cause is not the
+  rescale or the axis confidence: one word's pull is only part of a face's relevance, and the
+  other words can pull it below the rest. Weights, leading and neglected faces are unchanged.
+
+## [0.18.0] - 2026-12-14
+
+### Added — the construction basis as a plain Python call
+- `from advanced_prompting_engine import create_prompt_basis` runs the same eight stages as the
+  `create_prompt_basis` MCP tool and returns the same construction basis as a dict, with
+  `intent` or `coordinate` and the `compact` and `focused` modes, without starting the server
+  or importing the MCP SDK. Bad input raises `ValueError` where the tool returns an error
+  status. It builds the canonical graph in memory once per process and reads the shipped graph
+  only: constructs added with `extend_schema` live in the server's database.
+- The README's natural-language example is now that call, so the README test runs it.
+
+## [0.17.1] - 2026-12-14
+
+### Fixed — the MCP server starts from a fresh install
+- `mcp` is now held below 2 (`mcp>=1.0,<2`). mcp 2 renamed `FastMCP` and removed
+  `mcp.server.fastmcp`, so a fresh install, which resolved mcp 2.x, could import the package
+  but not start the server. CI now imports the server from the built wheel, not only the
+  package.
+
+## [0.17.0] - 2026-12-14
+
+### Added — grounds in the construction basis
+- `create_prompt_basis` now gives each face of its `coordinate` the same `grounds` as
+  `read_lean`: the prompt words that pull the face's relevance up, strongest first, each with
+  its `pull`. A client reading the full basis can see why a face scored as it did without a
+  second call. A pre-formed coordinate (no words) gets an empty list on every face.
+- The compact output's `coordinate` and the focused output's `top_faces` carry the ground
+  words alone (no pulls), so they stay small.
+>>>>>>> origin/main
 
 ## [0.16.0] - 2026-12-14
 

@@ -77,6 +77,9 @@ class FaceReading:
     # Where the face sits on its two axes, each 0 (low pole) to 11 (high pole):
     # {"x": int, "y": int}. None when the face was not placed.
     position: dict | None = None
+    # The words that pull this face's relevance down, strongest first, each
+    # ``pull`` negative. Grounds and against words together sum to raw_score.
+    against: list[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -87,6 +90,10 @@ class Lean:
     leading: list[str]
     neglected: list[dict]
     faces: dict[str, FaceReading] = field(default_factory=dict)
+    # Neglected faces that hold the strongest single word pull of the reading:
+    # one word argues hardest for the face, yet other words pull it down.
+    # [{"face", "word", "pull", "raw_rank", "against", "why"}]; empty when none.
+    disagreements: list[dict] = field(default_factory=list)
     line: str = ""
 
     def to_dict(self) -> dict:
@@ -106,6 +113,7 @@ def read_text(text: str, variant: str = "raw") -> Lean:
 
     disc = bridge.face_relevance(tokens) if tokens else {f: 0.0 for f in ALL_FACES}
     grounds = bridge.face_grounds(tokens) if tokens else {f: [] for f in ALL_FACES}
+    against = bridge.face_against(tokens) if tokens else {f: [] for f in ALL_FACES}
     values = list(disc.values())
     mean = sum(values) / len(values)
     spread = pstdev(values) or 1.0
@@ -115,7 +123,12 @@ def read_text(text: str, variant: str = "raw") -> Lean:
         entry = partial.get(face)
         if entry is None:
             faces[face] = FaceReading(
-                0.1, round((disc[face] - mean) / spread, 2), "unmatched", grounds[face], round(float(disc[face]), 4)
+                0.1,
+                round((disc[face] - mean) / spread, 2),
+                "unmatched",
+                grounds[face],
+                round(float(disc[face]), 4),
+                against=against[face],
             )
         else:
             faces[face] = FaceReading(
@@ -126,6 +139,7 @@ def read_text(text: str, variant: str = "raw") -> Lean:
                 round(float(disc[face]), 4),
                 round(float(entry["confidence"]), 3),
                 {"x": int(entry["x"]), "y": int(entry["y"])},
+                against[face],
             )
 
     order = sorted(ALL_FACES, key=lambda f: (faces[f].weight, faces[f].relevance_z), reverse=True)
@@ -146,9 +160,39 @@ def read_text(text: str, variant: str = "raw") -> Lean:
         leading=leading,
         neglected=neglected,
         faces=faces,
+        disagreements=_disagreements(faces, neglected, disc),
     )
     lean.line = _line(lean)
     return lean
+
+
+def _disagreements(faces: dict[str, FaceReading], neglected: list[dict], disc: dict[str, float]) -> list[dict]:
+    """Neglected faces that hold the strongest single word pull of the reading.
+
+    A face's weight follows its relevance, which is the sum of every word's
+    pull, up and down. One word can pull a face harder than any word pulls any
+    other face while the rest of the words pull it below the others; the
+    reading then names the words on both sides instead of leaving the strong
+    ground unexplained.
+    """
+    best = max(
+        ((f, g) for f in ALL_FACES for g in faces[f].grounds[:1]),
+        key=lambda fg: fg[1]["pull"],
+        default=None,
+    )
+    if best is None or best[1]["pull"] <= 0:
+        return []
+    face, top = best
+    if face not in {n["face"] for n in neglected}:
+        return []
+    raw_rank = 1 + sum(1 for f in ALL_FACES if disc[f] > disc[face])
+    down = [a["word"] for a in faces[face].against]
+    why = (
+        f"'{top['word']}' pulls {face} harder than any word pulls any face, but "
+        + (f"{', '.join(repr(w) for w in down)} pull it down" if down else "the other words pull it less than other faces")
+        + f": its relevance ranks {raw_rank} of {len(ALL_FACES)}"
+    )
+    return [{"face": face, "word": top["word"], "pull": top["pull"], "raw_rank": raw_rank, "against": down, "why": why}]
 
 
 def _line(lean: Lean) -> str:

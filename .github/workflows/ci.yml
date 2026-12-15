@@ -85,6 +85,8 @@ jobs:
         run: |
           pip install dist/*.whl
           python -c "import advanced_prompting_engine; print('Import OK')"
+          # The MCP server must import with the dependencies a fresh install resolves
+          python -c "import advanced_prompting_engine.server; print('Server import OK')"
           # Verify the entry point script is available
           which advanced-prompting-engine
 

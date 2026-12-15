@@ -25,6 +25,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+# Process-lifetime memoization of failed lazy anchor calibrations so a single
+# unreachable or failing provider does not retry 63 calls on every request.
+_FAILED_CALIBRATIONS: set[tuple[str, str, int]] = set()
+
+
+def reset_failed_calibrations() -> None:
+    """Clear remembered calibration failures (intended for tests)."""
+    _FAILED_CALIBRATIONS.clear()
+
 # Curated pole synonyms for axis pole anchor construction.
 POLE_SYNONYMS: dict[str, list[str]] = {
     "particular": ["specific", "individual", "concrete", "singular", "instance"],
@@ -225,13 +234,13 @@ class CloudSemanticBridge:
             ]
         )
 
-        candidate_names: list[str] = []
-        if model:
-            candidate_names.append(anchor_filename(provider, dimensions, model=model))
-        candidate_names.extend([
-            anchor_filename(provider, dimensions),
-            f"cloud_anchors_{_slug(provider)}.npz",
-        ])
+        if model is not None:
+            candidate_names = [anchor_filename(provider, dimensions, model=model)]
+        else:
+            candidate_names = [
+                anchor_filename(provider, dimensions),
+                f"cloud_anchors_{_slug(provider)}.npz",
+            ]
 
         for directory in search_dirs:
             for filename in candidate_names:
@@ -351,6 +360,41 @@ class CloudSemanticBridge:
                 logger.debug("Could not cache cloud anchors: %s", exc)
 
         return True
+
+    def ensure_loaded_for_provider(
+        self,
+        provider: BaseEmbeddingProvider,
+        cache_dir: Path | None = None,
+    ) -> bool:
+        """Load prebuilt anchors or lazily calibrate once per process lifetime."""
+        if self._is_loaded:
+            return True
+
+        key = (provider.provider_name, provider.model_name, provider.dimensions)
+        if key in _FAILED_CALIBRATIONS:
+            return False
+
+        if self.load(
+            provider=provider.provider_name,
+            dimensions=provider.dimensions,
+            model=provider.model_name,
+            data_dir=cache_dir,
+        ):
+            return True
+
+        if not provider.is_available():
+            return False
+
+        ok = False
+        try:
+            ok = self.build_from_provider(provider, cache_dir=cache_dir)
+        except Exception as exc:
+            logger.warning("Lazy cloud anchor calibration failed (%s): %s", type(exc).__name__, exc)
+            ok = False
+
+        if not ok:
+            _FAILED_CALIBRATIONS.add(key)
+        return ok
 
     def save(self, npz_path: Path) -> None:
         """Persist calibrated cloud anchor arrays to an ``.npz`` archive."""

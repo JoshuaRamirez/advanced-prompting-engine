@@ -188,3 +188,47 @@ class TestIntentParserCloud:
 
         assert cloud_basis["coordinate"]["ethics"]["weight"] > default_basis["coordinate"]["ethics"]["weight"]
         assert cloud_basis["coordinate"] != default_basis["coordinate"]
+        # Cloud path sets raw_score from CloudSemanticBridge and leaves per-token grounds empty
+        expected_raw = cloud_bridge.face_relevance(vec)
+        for face in ALL_FACES:
+            assert cloud_basis["coordinate"][face]["grounds"] == []
+            assert cloud_basis["coordinate"][face]["raw_score"] == pytest.approx(
+                round(float(expected_raw[face]), 4)
+            )
+        assert cloud_basis["coordinate"]["ethics"]["raw_score"] != default_basis["coordinate"]["ethics"]["raw_score"]
+
+    def test_pipeline_runner_init_does_not_calibrate_cloud_eagerly(self, graph_components):
+        graph, query, tfidf_cache = graph_components
+        calls = 0
+
+        class _CountingProvider(BaseEmbeddingProvider):
+            @property
+            def provider_name(self) -> str:
+                return "counting-cloud"
+
+            @property
+            def model_name(self) -> str:
+                return "counting-v1"
+
+            @property
+            def dimensions(self) -> int:
+                return 32
+
+            def is_available(self) -> bool:
+                return True
+
+            def embed_text(self, text: str) -> np.ndarray | None:
+                nonlocal calls
+                calls += 1
+                return np.ones(32, dtype=np.float32) / np.sqrt(32.0)
+
+        runner = PipelineRunner(
+            graph,
+            query,
+            None,
+            tfidf_cache,
+            embedding_provider=_CountingProvider(),
+        )
+        assert calls == 0
+        assert runner._cloud_bridge is not None
+        assert not runner._cloud_bridge.is_loaded

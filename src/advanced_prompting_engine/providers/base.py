@@ -49,7 +49,7 @@ class BaseEmbeddingProvider(ABC):
 
 def normalize_embedding(raw_vec: list[float] | np.ndarray | None) -> np.ndarray | None:
     """Convert raw embedding sequence into an L2-normalized float32 vector."""
-    if not raw_vec:
+    if raw_vec is None:
         return None
     vec = np.asarray(raw_vec, dtype=np.float32)
     if vec.ndim != 1 or vec.size == 0:

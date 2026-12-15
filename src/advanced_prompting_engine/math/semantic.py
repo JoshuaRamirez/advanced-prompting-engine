@@ -224,6 +224,26 @@ class GeometricBridge:
         weights = np.concatenate(all_weights, axis=0)
         return std_tokens + ovr_tokens, rows, weights
 
+    def _face_pulls(self, tokens: list[str]) -> dict[str, dict[str, float]] | None:
+        """Each known word's signed share of each face's relevance; None if none."""
+        if not self.is_loaded or not tokens:
+            return None
+        tokens_used, rows, weights = self._token_rows(tokens)
+        if rows is None:
+            return None
+        weights = weights ** 2
+        total = float(weights.sum())
+        if total < 1e-9:
+            return None
+        contrib = rows * (weights[:, np.newaxis] / total)
+        pulls: dict[str, dict[str, float]] = {}
+        for i, face in enumerate(self._faces):
+            face_pulls: dict[str, float] = {}
+            for t, token in enumerate(tokens_used):
+                face_pulls[token] = face_pulls.get(token, 0.0) + float(contrib[t, i])
+            pulls[face] = face_pulls
+        return pulls
+
     def face_grounds(self, tokens: list[str], top_k: int = 3) -> dict[str, list[dict]]:
         """The words that pull each face's relevance up, strongest first.
 
@@ -232,29 +252,34 @@ class GeometricBridge:
         total squared IDF of the known words. The pulls of a face sum to its
         relevance; repeated words are summed. Only positive pulls are grounds;
         a face with none has an empty list (nothing in the words argues for it).
+        The negative pulls are ``face_against``.
         """
-        empty = {f: [] for f in ALL_FACES}
-        if not self.is_loaded or not tokens:
-            return empty
-        tokens_used, rows, weights = self._token_rows(tokens)
-        if rows is None:
-            return empty
-        weights = weights ** 2
-        total = float(weights.sum())
-        if total < 1e-9:
-            return empty
-        contrib = rows * (weights[:, np.newaxis] / total)
-
+        pulls = self._face_pulls(tokens)
+        if pulls is None:
+            return {f: [] for f in ALL_FACES}
         grounds: dict[str, list[dict]] = {}
-        for i, face in enumerate(self._faces):
-            pulls: dict[str, float] = {}
-            for t, token in enumerate(tokens_used):
-                pulls[token] = pulls.get(token, 0.0) + float(contrib[t, i])
-            ranked = sorted(((w, p) for w, p in pulls.items() if p > 0), key=lambda wp: wp[1], reverse=True)
-            grounds[face] = [{"word": w, "pull": round(p, 4)} for w, p in ranked[:top_k]]
         for face in ALL_FACES:
-            grounds.setdefault(face, [])
+            ranked = sorted(((w, p) for w, p in pulls.get(face, {}).items() if p > 0), key=lambda wp: wp[1], reverse=True)
+            grounds[face] = [{"word": w, "pull": round(p, 4)} for w, p in ranked[:top_k]]
         return grounds
+
+    def face_against(self, tokens: list[str], top_k: int = 3) -> dict[str, list[dict]]:
+        """The words that pull each face's relevance down, strongest first.
+
+        The same pulls as ``face_grounds``, but the negative ones: a word whose
+        discriminative similarity to the face is below the mean of the twelve.
+        Each ``pull`` is negative. A face's grounds and its against words
+        together sum to its relevance, so a face can hold the strongest single
+        pull of any word and still rank low when other words pull it down.
+        """
+        pulls = self._face_pulls(tokens)
+        if pulls is None:
+            return {f: [] for f in ALL_FACES}
+        against: dict[str, list[dict]] = {}
+        for face in ALL_FACES:
+            ranked = sorted(((w, p) for w, p in pulls.get(face, {}).items() if p < 0), key=lambda wp: wp[1])
+            against[face] = [{"word": w, "pull": round(p, 4)} for w, p in ranked[:top_k]]
+        return against
 
     def face_relevance(self, tokens: list[str]) -> dict[str, float]:
         """Phase 1: IDF-weighted average of discriminative face similarity.

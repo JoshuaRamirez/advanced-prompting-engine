@@ -74,3 +74,15 @@ class TestEmbeddingConfig:
         with mock.patch.dict(os.environ, env, clear=True):
             config = EmbeddingConfig.from_env()
             assert config.provider == "local"
+
+    def test_does_not_auto_load_cwd_dotenv(self, tmp_path, monkeypatch):
+        (tmp_path / ".env").write_text(
+            "APE_EMBEDDING_PROVIDER=openai\nOPENAI_API_KEY=sk-from-dotenv\n",
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(tmp_path)
+        with mock.patch.dict(os.environ, {}, clear=True):
+            config = EmbeddingConfig.from_env()
+            assert config.provider == "local"
+            assert config.openai_api_key is None
+            assert "OPENAI_API_KEY" not in os.environ

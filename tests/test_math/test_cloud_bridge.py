@@ -3,8 +3,12 @@
 import numpy as np
 
 from advanced_prompting_engine.graph.schema import ALL_FACES
-from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge, PHASE_NAMES
-from advanced_prompting_engine.providers.base import BaseEmbeddingProvider
+from advanced_prompting_engine.math.cloud_bridge import (
+    PHASE_NAMES,
+    CloudSemanticBridge,
+    reset_failed_calibrations,
+)
+from advanced_prompting_engine.providers.base import BaseEmbeddingProvider, normalize_embedding
 
 
 class _FakeProvider(BaseEmbeddingProvider):
@@ -112,3 +116,41 @@ class TestCloudSemanticBridge:
         scalar, conf = bridge.axis_projection(neutral_vec, "ontology", "x")
         assert scalar == 0.5
         assert conf == 0.0
+
+    def test_named_model_rejects_other_model_anchors_of_same_dimension(self, tmp_path):
+        bridge = _make_bridge(dims=64)
+        bridge.save(tmp_path / "cloud_anchors_fake_model-a_64.npz")
+        bridge.save(tmp_path / "cloud_anchors_fake_64.npz")
+
+        same_model = CloudSemanticBridge()
+        assert same_model.load("fake", dimensions=64, model="model-a", data_dir=tmp_path) is True
+
+        other_model = CloudSemanticBridge()
+        assert other_model.load("fake", dimensions=64, model="model-b", data_dir=tmp_path) is False
+
+    def test_ensure_loaded_remembers_calibration_failure_for_process_lifetime(self, tmp_path):
+        reset_failed_calibrations()
+
+        class _FailingProvider(_FakeProvider):
+            def __init__(self):
+                super().__init__(dims=32)
+                self.calls = 0
+
+            def embed_text(self, text: str) -> np.ndarray | None:
+                self.calls += 1
+                return None
+
+        provider = _FailingProvider()
+        b1 = CloudSemanticBridge()
+        assert b1.ensure_loaded_for_provider(provider, cache_dir=tmp_path) is False
+        assert provider.calls == 1
+
+        b2 = CloudSemanticBridge()
+        assert b2.ensure_loaded_for_provider(provider, cache_dir=tmp_path) is False
+        assert provider.calls == 1
+        reset_failed_calibrations()
+
+    def test_normalize_embedding_accepts_numpy_array(self):
+        vec = normalize_embedding(np.array([3.0, 4.0], dtype=np.float32))
+        assert vec is not None
+        assert np.allclose(vec, np.array([0.6, 0.8], dtype=np.float32))

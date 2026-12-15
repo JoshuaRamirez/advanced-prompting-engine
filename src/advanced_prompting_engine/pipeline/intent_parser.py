@@ -21,6 +21,7 @@ from advanced_prompting_engine.graph.schema import (
     GRID_SIZE,
     PipelineState,
 )
+from advanced_prompting_engine.math.cloud_bridge import default_cache_dir
 
 if TYPE_CHECKING:
     from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge
@@ -135,20 +136,26 @@ class IntentParser:
             state.partial_coordinate = {f: None for f in ALL_FACES}
             return
 
-        # Try cloud embedding path if active, available, and bridge is loaded
+        # Try cloud embedding path if active and available; lazily load/calibrate
+        # anchors on the first request (remembering failures per process).
         if (
             self._provider is not None
             and self._provider.provider_name != "local"
             and self._provider.is_available()
             and self._cloud_bridge is not None
-            and self._cloud_bridge.is_loaded
         ):
             try:
-                intent_vec = self._provider.embed_text(intent)
-                if intent_vec is not None:
-                    self._execute_cloud(state, intent_vec)
-                    return
-                logger.debug("Cloud embedding returned None — falling back to local bridge")
+                if not self._cloud_bridge.is_loaded:
+                    self._cloud_bridge.ensure_loaded_for_provider(
+                        self._provider,
+                        cache_dir=default_cache_dir(),
+                    )
+                if self._cloud_bridge.is_loaded:
+                    intent_vec = self._provider.embed_text(intent)
+                    if intent_vec is not None:
+                        self._execute_cloud(state, intent_vec)
+                        return
+                    logger.debug("Cloud embedding returned None — falling back to local bridge")
             except Exception as exc:
                 logger.warning("Cloud embedding failed (%s) — falling back to local bridge", exc)
 
@@ -217,6 +224,8 @@ class IntentParser:
             }
 
         state.partial_coordinate = partial
+        state.raw_scores = dict(raw_disc_scores)
+        state.embedding_source = "cloud"
 
     def _execute_local(self, state: PipelineState, intent: str) -> None:
         """Execute Stage 1 using local GeometricBridge pre-computed artifacts."""
@@ -298,6 +307,7 @@ class IntentParser:
             }
 
         state.partial_coordinate = partial
+        state.embedding_source = "local"
 
     def _tokenize(self, text: str) -> list[str]:
         """Tokenize with greedy longest-match phrase detection.

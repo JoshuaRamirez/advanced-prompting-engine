@@ -10,10 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from advanced_prompting_engine.graph.schema import PipelineState
-from advanced_prompting_engine.math.cloud_bridge import (
-    CloudSemanticBridge,
-    default_cache_dir,
-)
+from advanced_prompting_engine.math.cloud_bridge import CloudSemanticBridge
 from advanced_prompting_engine.math.semantic import GeometricBridge
 from advanced_prompting_engine.pipeline.construction_bridge import ConstructionBridge
 from advanced_prompting_engine.pipeline.construct_resolver import ConstructResolver
@@ -50,6 +47,7 @@ class PipelineRunner:
         # Initialize local geometric bridge (degrades gracefully if artifacts missing)
         geometric_bridge = GeometricBridge()
         geometric_bridge.load()
+        self._bridge = geometric_bridge
 
         # Initialize embedding provider (defaults to LocalEmbeddingProvider)
         if embedding_provider is None:
@@ -57,20 +55,16 @@ class PipelineRunner:
         else:
             self._embedding_provider = embedding_provider
 
-        # Initialize cloud bridge when an active non-local provider is chosen
+        # Load local disk cloud anchors only if present; lazy calibration happens
+        # on the first cloud request inside IntentParser rather than at startup.
         if cloud_bridge is None:
             if self._embedding_provider.provider_name != "local":
                 self._cloud_bridge = CloudSemanticBridge()
-                loaded = self._cloud_bridge.load(
+                self._cloud_bridge.load(
                     provider=self._embedding_provider.provider_name,
                     dimensions=self._embedding_provider.dimensions,
                     model=self._embedding_provider.model_name,
                 )
-                if not loaded and self._embedding_provider.is_available():
-                    self._cloud_bridge.build_from_provider(
-                        self._embedding_provider,
-                        cache_dir=default_cache_dir(),
-                    )
             else:
                 self._cloud_bridge = None
         else:
@@ -104,4 +98,47 @@ class PipelineRunner:
         for stage in self._stages:
             stage.execute(state)
 
-        return state.construction_basis
+        basis = state.construction_basis
+        self._attach_grounds(basis, raw_input, state=state)
+        return basis
+
+    def _attach_grounds(
+        self,
+        basis: dict | None,
+        raw_input: str | dict,
+        state: PipelineState | None = None,
+    ) -> None:
+        """Give each face of the coordinate the words that ground it, and its raw score.
+
+        ``grounds`` is the same list ``read_lean`` gives: the prompt words that
+        pull the face's relevance up, strongest first, each with its ``pull``.
+        A pre-formed coordinate or a cloud-embedded prompt has no per-token
+        grounds, so its faces get an empty list; on the cloud path ``raw_score``
+        comes from the cloud bridge's discriminative relevance.
+        """
+        coordinate = (basis or {}).get("coordinate")
+        if not coordinate:
+            return
+
+        if state is not None and state.embedding_source == "cloud":
+            raw = state.raw_scores or {}
+            for face, entry in coordinate.items():
+                if isinstance(entry, dict):
+                    entry["grounds"] = []
+                    entry["raw_score"] = round(float(raw.get(face, 0.0)), 4)
+            return
+
+        grounds: dict[str, list[dict]] = {}
+        raw_local: dict[str, float] | None = None
+        if isinstance(raw_input, str) and raw_input.strip():
+            tokens = self._stages[0]._tokenize(raw_input.strip())
+            grounds = self._bridge.face_grounds(tokens) if tokens else {}
+            raw_local = self._bridge.face_relevance(tokens) if tokens else {}
+        for face, entry in coordinate.items():
+            if isinstance(entry, dict):
+                entry["grounds"] = list(grounds.get(face, []))
+                # The face's relevance before the within-prompt rescale, as
+                # read_lean's ``raw_score``; None for a pre-formed coordinate.
+                entry["raw_score"] = (
+                    None if raw_local is None else round(float(raw_local.get(face, 0.0)), 4)
+                )

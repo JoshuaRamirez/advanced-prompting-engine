@@ -347,6 +347,8 @@ class PipelineState:
 
     # Stage 1: Intent Parser
     partial_coordinate: dict | None = None
+    raw_scores: dict[str, float] | None = None
+    embedding_source: str = "local"
 
     # Stage 2: Coordinate Resolver
     coordinate: dict | None = None
