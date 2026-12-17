@@ -118,6 +118,10 @@ raw: leans ontology, semiotics, epistemology; neglects ethics (least), ...; thin
   | context moved praxeology +0.57, semiotics -0.39, ...
 ```
 
+- **Kept in a thread (0.25.0).** `ape-lean --text "..." --store measurements.jsonl --thread
+  session-42` also appends the prompt's measurement (no text) to that thread, and the output's
+  `stored` field gives its step and the thread's trajectory line so far; `store_trajectory` or
+  `MeasurementStore(path).trajectory("session-42")` reads the whole thread.
 - **Fast.** Stage 1 only: the bridge loads in about a third of a second and a reading takes
   milliseconds. No graph, database or model.
 - **Retrieval first.** The `retrieval` mode adds only context the caller supplies (a list of
