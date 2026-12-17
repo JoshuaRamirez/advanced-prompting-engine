@@ -101,6 +101,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
+| `read_parts` | Fast — whether a text states its purpose and its fallback, read from grammatical markers apart from its subject |
 | `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 | `store_measure` | Fast — measure one prompt and keep it in a named thread of the server's measurement store (no text kept) |
 | `store_trajectory` | Fast — a kept thread's trajectory, as `read_trajectory` gives it, without re-reading the texts; no thread lists the threads |
@@ -236,6 +237,28 @@ r["missing"]     # [{"face": ..., "why": "unplaced" | "low", "relevance_z": ...}
 
 Every part names the value it comes from in `r["reading"]`, the lean reading it was built on.
 Most prompts sit near the centre of each axis, so a stance is usually "slightly" one way.
+
+## Parts: purpose and fallback, apart from the subject (experimental, unreleased)
+
+The twelve faces read what a text is about. Whether a request says what it is for, and what
+happens if its condition fails or it gets no answer, are acts, not subjects: a text about
+anything can perform them or leave them out, and the faces cannot tell. `read_parts(text)`
+reads the two acts from their grammatical markers alone. `purpose` is the final cause: a
+purpose clause ("so that", "in order to", "so we can"), a causal "because", or a named end
+("the goal is", a "Why:" line). `fallback` is the contingent default: a negative condition
+("if not", "if no answer", "unless"), an alternative ("otherwise", "failing that"), a stated
+default ("by default", "my default is"), or a statement that no answer is needed.
+
+```python
+from advanced_prompting_engine import read_parts
+
+r = read_parts("Approve the release so we can ship. If no answer by noon, I will hold it.")
+r["line"]                  # 'purpose: stated ("so we can"); fallback: stated ("If no")'
+r["fallback"]["markers"]   # [{"marker": "negative condition", "phrase": "If no", "at": 36}]
+```
+
+The markers are English and lexical, so a fallback written without one of them ("I'll wait for
+you") is missed; each marker found is listed with its offset, so a caller can check the call.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
