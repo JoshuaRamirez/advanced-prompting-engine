@@ -58,6 +58,9 @@ class GeometricBridge:
         self._face_sim: np.ndarray | None = None
         self._axis_proj: np.ndarray | None = None
         self._idf: np.ndarray | None = None
+        # Each axis's neutral point: the IDF-weighted mean projection of the
+        # whole vocabulary, shape (24,). Confidence is measured from here.
+        self._axis_centre: np.ndarray | None = None
         self._vocab: dict[str, int] = {}
         self._faces: list[str] = []
         # Disambiguation
@@ -101,6 +104,7 @@ class GeometricBridge:
                 self._face_sim = (face_sim_raw - 0.2 * col_means).astype(np.float32)
                 self._axis_proj = npz["axis_proj"]
                 self._idf = npz["idf"]
+                self._axis_centre = self._neutral_axis_centre(self._axis_proj, self._idf)
                 self._faces = [str(f) for f in npz["faces"]]
                 # Load disambiguation arrays if present
                 if "disambig_face_sim" in npz:
@@ -145,6 +149,7 @@ class GeometricBridge:
             self._face_sim = None
             self._axis_proj = None
             self._idf = None
+            self._axis_centre = None
             self._vocab = {}
             self._faces = []
             self._disambig_face_sim = None
@@ -355,12 +360,27 @@ class GeometricBridge:
 
         return result
 
+    @staticmethod
+    def _neutral_axis_centre(axis_proj: np.ndarray, idf: np.ndarray) -> np.ndarray:
+        """Return each axis's neutral point: the IDF-weighted mean of the vocabulary.
+
+        A text that leans neither way on an axis averages to about this value,
+        so confidence is measured as the distance from it, not from 0.5.
+        """
+        weights = np.asarray(idf, dtype=np.float64)
+        total = weights.sum()
+        if total < 1e-9:
+            return np.full(axis_proj.shape[1], 0.5, dtype=np.float64)
+        centre = (np.asarray(axis_proj, dtype=np.float64) * weights[:, None]).sum(0) / total
+        return np.clip(centre, 0.05, 0.95)
+
     def axis_projection(self, tokens: list[str], face: str, axis: str) -> tuple[float, float]:
         """Phase 2: IDF-weighted average of pre-computed axis projections.
 
         Returns:
             scalar: float in [0, 1] — 0 = low pole, 1 = high pole
-            confidence: float in [0, 1] — deviation from center * consistency
+            confidence: float in [0, 1] — deviation from the axis's neutral
+                point (see ``_neutral_axis_centre``) * consistency
 
         The confidence measure captures two properties:
           1. How far from center (0.5) the average projection is
@@ -422,8 +442,16 @@ class GeometricBridge:
         # IDF-weighted mean projection
         scalar = float((projections * weights).sum() / total_weight)
 
-        # Confidence: deviation from center * consistency
-        deviation = abs(scalar - 0.5) * 2.0  # 0 at center, 1 at poles
+        # Confidence: deviation from the axis's neutral point * consistency.
+        # Before 0.26.0 the neutral point was 0.5 for every axis, but each
+        # axis's vocabulary sits off 0.5 by its own amount (0.34 to 0.66), so
+        # an axis far off 0.5 read as confident for almost any text and an
+        # axis near 0.5 rarely did. Measuring from the axis's own neutral
+        # point makes confidence say how far the words move that axis.
+        centre = (
+            float(self._axis_centre[col]) if self._axis_centre is not None else 0.5
+        )
+        deviation = abs(scalar - centre) / max(centre, 1.0 - centre)  # 0 neutral, 1 pole
 
         # Consistency: 1 - normalized weighted std
         weighted_var = float(((projections - scalar) ** 2 * weights).sum() / total_weight)

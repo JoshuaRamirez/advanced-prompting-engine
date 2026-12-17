@@ -52,8 +52,16 @@ def _relevance_cut(scores: dict[str, float]) -> float:
     return min(RELEVANCE_THRESHOLD, mean - RELEVANCE_SPREAD_CUT * spread)
 
 
-# Minimum combined confidence (average of x and y axis confidence) to emit a coordinate
+# Minimum combined confidence (average of x and y axis confidence) to emit a
+# coordinate for a face whose relevance is also below the cut. The cloud path's
+# projections are calibrated per axis; it keeps 0.05.
 CONFIDENCE_THRESHOLD = 0.05
+# The local path measures confidence from each axis's neutral point (0.26.0).
+# Those confidences run lower than the old distance from 0.5, which an axis's
+# own off-centre vocabulary inflated; 0.02 keeps the number of unplaced faces
+# per prompt about where it was (0.24 against 0.26 on 1,025 general prompts)
+# while spreading it by the text instead of by each axis's bias.
+LOCAL_CONFIDENCE_THRESHOLD = 0.02
 
 # Stop words for tokenization — functional words that carry no domain signal.
 # BGE needs full word forms, so we must filter out common function words,
@@ -274,7 +282,7 @@ class IntentParser:
             # very low, let coordinate resolver fill this face.
             # Use raw (pre-phase-mutation) discriminative scores for this check.
             disc_score = raw_disc_scores.get(face, 0.0)
-            if disc_score < relevance_cut and avg_confidence < CONFIDENCE_THRESHOLD:
+            if disc_score < relevance_cut and avg_confidence < LOCAL_CONFIDENCE_THRESHOLD:
                 partial[face] = None
                 continue
 
