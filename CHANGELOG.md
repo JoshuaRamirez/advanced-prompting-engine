@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.2] - 2026-12-17
+
+### Fixed
+
+- `read_parts` reads a fallback with fewer false positives. A negative condition now counts
+  whatever its subject ("if the server is down", "if the language lacks a rule"), not only
+  after a pronoun. "unless" counts only before someone's word or decision ("unless told
+  otherwise", "unless she names another"), not as a plain exception ("unless critical").
+  "by default" counts only where it opens a clause ("By default, I will ..."), not where it
+  describes a setting ("off by default"). On 70 held-out paragraphs of written instructions,
+  20 with a fallback (labelled by meaning before any reader ran; the markers were changed
+  against a separate 70), agreement rose from 45 to 52 of 70 and false positives fell from 8
+  to 1; recall stayed at 3 of 20, so `fallback` stays experimental. `purpose` is unchanged.
+
 ## [0.26.1] - 2026-12-17
 
 ### Changed

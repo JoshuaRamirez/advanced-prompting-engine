@@ -250,8 +250,10 @@ anything can perform them or leave them out, and the faces cannot tell. `read_pa
 reads the two acts from their grammatical markers alone. `purpose` is the final cause: a
 purpose clause ("so that", "in order to", "so we can"), a causal "because", or a named end
 ("the goal is", a "Why:" line). `fallback` is the contingent default: a negative condition
-("if not", "if no answer", "unless"), an alternative ("otherwise", "failing that"), a stated
-default ("by default", "my default is"), or a statement that no answer is needed.
+("if not", "if the server is down", "unless told otherwise"), an alternative ("otherwise",
+"failing that"), a stated default ("By default, ...", "my default is"), or a statement that no
+answer is needed. An exception ("unless critical") and a setting's described default ("off by
+default") are not fallbacks and are not counted.
 
 ```python
 from advanced_prompting_engine import read_parts
@@ -267,8 +269,11 @@ hold for now") is missed; each marker found is listed with its offset, so a call
 On 60 hand-labelled prompts from real use (labelled before either reader ran), `purpose`
 agreed with the labels on 52 of 60 with no false positives, where the teleology face above its
 mean agreed on 22. It finds about half of the stated purposes: a reason given in a plain
-sentence ("I'm going to bed, so act like me") is often missed. `fallback` is experimental: it
-has not yet been measured on enough texts that state one.
+sentence ("I'm going to bed, so act like me") is often missed. `fallback` is experimental. On
+70 held-out paragraphs of written instructions, 20 of which state a fallback (labelled before
+any reader ran; the markers were tuned on a separate 70), it agrees on 52 of 70 and 3 of the 4
+fallbacks it reports are real, but it finds only 3 of the 20: most fallbacks in instructions
+are written as a failure ending or a required failure behaviour, not as a marked clause.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
