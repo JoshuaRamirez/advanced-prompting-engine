@@ -31,5 +31,5 @@ def test_methodology_is_placed_for_a_plain_request_about_a_failed_release():
     # Before 0.26.0 methodology's confidence was measured from 0.5, where its
     # vocabulary nearly sits, so this request left it unplaced.
     reading = read_lean("Check the build log and tell me why the release failed.")
-    methodology = reading["faces"]["methodology"]
+    methodology = reading["raw"]["faces"]["methodology"]
     assert methodology["confidence"] is not None
