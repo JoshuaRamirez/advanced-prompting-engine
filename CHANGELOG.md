@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-17
+
+### Added — `ape-lean` keeps each reading in a thread
+- `ape-lean --store <file> --thread <name>` appends the prompt's measurement (raw face
+  scores and confidences, its sha256 and length; never the text) to that thread of a
+  measurement store, as the `store_measure` MCP tool does, and adds
+  `"stored": {"thread", "step", "steps", "line"}` to the JSON output. A command-line
+  caller that already reads each prompt (a hook, a script) can now keep a conversation's
+  trajectory in the same call, without sending every earlier text again; the shared
+  store is the one `store_trajectory` reads. `--line` output is unchanged.
+- A blank `--thread` exits 2. A store that cannot be written does not lose the reading:
+  `stored` then carries `{"status": "error", "message"}` and the exit code stays 0.
+
 ## [0.24.0] - 2026-12-16
 
 ### Added — purpose and fallback, read apart from a text's subject
