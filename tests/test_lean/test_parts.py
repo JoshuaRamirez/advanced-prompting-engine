@@ -75,3 +75,30 @@ def test_mcp_tool_returns_the_same_reading(tmp_path):
     content = asyncio.run(server.call_tool("read_parts", {"text": text}))
     content = content[0] if isinstance(content, tuple) else content
     assert json.loads(content[0].text) == read_parts(text)
+
+
+def test_a_negative_condition_with_any_subject_is_a_fallback():
+    # A condition on failure or absence names a fallback whatever its subject.
+    for text in (
+        "Use the cloud model, or the local one if the network is down.",
+        "Write the summary; if the source file is missing, say which one.",
+        "Try the new parser, and if the language lacks a rule for it, file a ticket.",
+    ):
+        r = read_parts(text)
+        assert r["fallback"]["stated"] is True, text
+        assert r["fallback"]["markers"][0]["marker"] == "negative condition"
+
+
+def test_an_exception_is_not_a_fallback():
+    # "unless" that names an exception says nothing about what happens on no answer.
+    assert read_parts("Releases go out once an hour unless critical.")["fallback"]["stated"] is False
+    assert read_parts("Keep the title short unless the page has a better name.")["fallback"]["stated"] is False
+    # "unless" before someone's word or decision is a default until they answer.
+    assert read_parts("We demo the parser on Friday, unless she names another topic.")["fallback"]["stated"] is True
+    assert read_parts("Unless told otherwise, keep going.")["fallback"]["stated"] is True
+
+
+def test_a_setting_described_by_default_is_not_a_fallback():
+    assert read_parts("Logging is off by default.")["fallback"]["stated"] is False
+    assert read_parts("The greeting goes out after 10 s by default.")["fallback"]["stated"] is False
+    assert read_parts("By default, I will keep the current plan.")["fallback"]["stated"] is True

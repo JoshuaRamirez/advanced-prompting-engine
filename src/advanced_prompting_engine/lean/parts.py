@@ -10,11 +10,14 @@ them out:
   end ("the goal is", "Why:").
 - ``fallback``: the text says what happens if its condition is not met or its
   reader does not answer: a default, an alternative, or that no answer is
-  needed. Grammatically this is a negative condition ("if not", "if no
-  answer", "unless"), an alternative ("otherwise", "failing that"), a stated
-  default ("by default", "my default is", "absent an answer"), a waiting
+  needed. Grammatically this is a negative condition on failure or absence,
+  whatever its subject ("if not", "if the server is down", "unless told
+  otherwise"), an alternative ("otherwise", "failing that"), a stated
+  default ("By default, ...", "my default is", "absent an answer"), a waiting
   default ("until you answer", "I will wait", "in the meantime") or the
-  status quo ("stays as it is", "nothing changes").
+  status quo ("stays as it is", "nothing changes"). An exception ("unless
+  critical") and a setting's described default ("off by default") are not
+  fallbacks.
 
 Both are read from these markers alone, so a text's subject cannot move them:
 an ask about deployment and an ask about grief that both say "otherwise I will
@@ -33,6 +36,11 @@ from advanced_prompting_engine import __version__
 
 _SUBJ = r"(?:i|we|you|they|he|she|it)"
 _REPLY = r"(?:answer|reply|response|word|objection|decision|input)"
+_FAILS = (
+    r"fails?|failed|breaks|is down|are down|is missing|are missing|lacks?|is wrong|are wrong|is refused|"
+    r"cannot|can't|could not|couldn't|does not|doesn't|do not|don't|did not|didn't|is not|isn't|"
+    r"are not|aren't|has no|have no|no longer|hear nothing"
+)
 
 # (kind, pattern). Kinds name the grammatical form, so a caller can weigh them.
 PURPOSE_MARKERS: tuple[tuple[str, str], ...] = (
@@ -55,12 +63,17 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("alternative", r"\botherwise\b"),
     ("alternative", r"\bor else\b"),
     ("alternative", r"\bfailing (?:that|this|which)\b"),
-    ("negative condition", r"\bunless\b"),
+    # "unless" counts when what follows is someone's word or decision ("unless told
+    # otherwise", "unless he names another"), not a plain exception ("unless critical").
+    ("negative condition", rf"\bunless\b(?=[^.;:?!\n]{{0,50}}?\b(?:told|otherwise|{_REPLY}s?|names|says|answers|replies|objects|decides|asks|tells|hears)\b)"),
     ("negative condition", r"\bif (?:not|no|nothing|none)\b"),
-    ("negative condition", rf"\bif {_SUBJ} (?:do not|don't|does not|doesn't|cannot|can't|hear nothing)\b"),
-    ("negative condition", r"\bif (?:that|this|it) fails\b"),
+    # A condition on failure or absence, whatever its subject: "if the server is down",
+    # "if the language lacks it", "if you do not hear back".
+    ("negative condition", rf"\b(?:if|in case)\b[^.;:?!\n]{{1,60}}?\b(?:{_FAILS})\b"),
+    ("negative condition", r"\bwhen (?:none|nothing)\b"),
     ("negative condition", rf"\b(?:absent|without) (?:an?|any|your|his|her|their) {_REPLY}s?\b"),
-    ("stated default", r"\bby default\b"),
+    # "By default, ..." opens a clause; "it is off by default" only describes a setting.
+    ("stated default", r"(?:^|(?<=[.;:!?(,\n])\s*)by default\b"),
     ("stated default", r"\b(?:my|our|the|your) default\b(?=\s+(?:is|will|would|stays|remains)\b|\s*:)"),
     ("stated default", r"(?:^|\n)\s*[*_#-]*\s*default\s*[*_]*\s*:"),
     ("stated default", r"\bfall ?back\b"),
