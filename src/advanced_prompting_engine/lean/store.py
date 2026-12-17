@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -149,41 +150,120 @@ class MeasurementStore:
     """Measurement records in a JSON Lines file, one line per text, grouped by thread.
 
     The text itself is never written: only its sha256, length and face scores.
+
+    Beside the file the store keeps an index (``<file>.index.json``): how many
+    bytes of the file it covers and, for each thread, the byte offset of each of
+    its records. Adding a text and reading one thread use the index, so neither
+    reads the whole file: only the lines added since the index was last saved
+    (by another writer, say) and the thread's own lines. The index is a cache:
+    if it is missing, unreadable or does not match the file, it is rebuilt from
+    the file, and a store whose folder cannot be written still works without it.
     """
+
+    INDEX_SUFFIX = ".index.json"
 
     def __init__(self, path: str | Path):
         self.path = Path(path)
+        self.index_path = self.path.with_name(self.path.name + self.INDEX_SUFFIX)
 
     def add(self, text: str, thread: str = "default", at: str | None = None) -> dict:
         """Read ``text``, append its record to ``thread`` and return the record."""
-        step = len(self.records(thread))
+        index = self._index()
+        step = len(index["threads"].get(thread, []))
         rec = measure(text, thread, step, at)
+        line = (json.dumps(rec, sort_keys=True) + "\n").encode("utf-8")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, sort_keys=True) + "\n")
+        with self.path.open("ab") as fh:
+            offset = os.fstat(fh.fileno()).st_size
+            fh.write(line)
+        if offset == index["bytes"]:
+            index["threads"].setdefault(thread, []).append(offset)
+            index["bytes"] = offset + len(line)
+            self._save_index(index)
         return rec
 
     def records(self, thread: str | None = None) -> list[dict]:
         """All records, or one thread's, in the order they were added."""
         if not self.path.exists():
             return []
+        if thread is not None:
+            offsets = self._index()["threads"].get(thread, [])
+            out = []
+            with self.path.open("rb") as fh:
+                for offset in offsets:
+                    fh.seek(offset)
+                    out.append(json.loads(fh.readline()))
+            return out
         out = []
         with self.path.open(encoding="utf-8") as fh:
             for line in fh:
                 line = line.strip()
-                if not line:
-                    continue
-                rec = json.loads(line)
-                if thread is None or rec.get("thread") == thread:
-                    out.append(rec)
+                if line:
+                    out.append(json.loads(line))
         return out
 
     def threads(self) -> list[str]:
         """The threads in the store, in the order they first appear."""
-        return list(dict.fromkeys(r["thread"] for r in self.records()))
+        return list(self._index()["threads"])
 
     def trajectory(self, thread: str = "default", window: int | None = None) -> dict:
         """The trajectory of one thread."""
         result = trajectory_of(self.records(thread), window)
         result["thread"] = thread
         return result
+
+    def _index(self) -> dict:
+        """The index, brought up to date with any lines added since it was saved."""
+        size = self.path.stat().st_size if self.path.exists() else 0
+        index = self._load_index(size)
+        if index["bytes"] < size:
+            with self.path.open("rb") as fh:
+                fh.seek(index["bytes"])
+                pos = index["bytes"]
+                for line in fh:
+                    if not line.endswith(b"\n"):
+                        break  # a line still being written: index it next time
+                    if line.strip():
+                        thread = json.loads(line).get("thread")
+                        if isinstance(thread, str):
+                            index["threads"].setdefault(thread, []).append(pos)
+                    pos += len(line)
+            if pos != index["bytes"]:
+                index["bytes"] = pos
+                self._save_index(index)
+        return index
+
+    def _load_index(self, size: int) -> dict:
+        """The saved index if it still describes the start of the file, else an empty one."""
+        empty = {"bytes": 0, "threads": {}}
+        try:
+            index = json.loads(self.index_path.read_text(encoding="utf-8"))
+            covered = index["bytes"]
+            threads = index["threads"]
+            if not isinstance(covered, int) or not isinstance(threads, dict) or not 0 <= covered <= size:
+                return empty
+            if covered == 0:
+                return {"bytes": 0, "threads": {}}
+            last = max((offs[-1], name) for name, offs in threads.items() if offs)
+            with self.path.open("rb") as fh:
+                fh.seek(covered - 1)
+                if fh.read(1) != b"\n":
+                    return empty
+                fh.seek(last[0])
+                if json.loads(fh.readline()).get("thread") != last[1]:
+                    return empty
+            return {"bytes": covered, "threads": threads}
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            return empty
+
+    def _save_index(self, index: dict) -> None:
+        """Write the index whole (a new file put in place), or leave it if the folder is read-only."""
+        tmp = self.index_path.with_name(f"{self.index_path.name}.{os.getpid()}.tmp")
+        try:
+            tmp.write_text(json.dumps(index), encoding="utf-8")
+            os.replace(tmp, self.index_path)
+        except OSError:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
