@@ -21,7 +21,7 @@ the full construction basis (all eight stages, as the MCP tool returns it),
 without starting the server.
 """
 
-__version__ = "0.23.0"
+__version__ = "0.24.0"
 
 __all__ = ["MeasurementStore", "__version__", "create_prompt_basis", "read_drift", "read_lean", "read_parts", "read_readout", "read_trajectory"]
 

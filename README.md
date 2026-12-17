@@ -238,7 +238,7 @@ r["missing"]     # [{"face": ..., "why": "unplaced" | "low", "relevance_z": ...}
 Every part names the value it comes from in `r["reading"]`, the lean reading it was built on.
 Most prompts sit near the centre of each axis, so a stance is usually "slightly" one way.
 
-## Parts: purpose and fallback, apart from the subject (experimental, unreleased)
+## Parts: purpose and fallback, apart from the subject (0.24.0)
 
 The twelve faces read what a text is about. Whether a request says what it is for, and what
 happens if its condition fails or it gets no answer, are acts, not subjects: a text about
@@ -257,8 +257,14 @@ r["line"]                  # 'purpose: stated ("so we can"); fallback: stated ("
 r["fallback"]["markers"]   # [{"marker": "negative condition", "phrase": "If no", "at": 36}]
 ```
 
-The markers are English and lexical, so a fallback written without one of them ("I'll wait for
-you") is missed; each marker found is listed with its offset, so a caller can check the call.
+The markers are English and lexical, so a fallback written without one of them ("leave it on
+hold for now") is missed; each marker found is listed with its offset, so a caller can check the call.
+
+On 60 hand-labelled prompts from real use (labelled before either reader ran), `purpose`
+agreed with the labels on 52 of 60 with no false positives, where the teleology face above its
+mean agreed on 22. It finds about half of the stated purposes: a reason given in a plain
+sentence ("I'm going to bed, so act like me") is often missed. `fallback` is experimental: it
+has not yet been measured on enough texts that state one.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
