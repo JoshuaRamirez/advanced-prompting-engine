@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-17
+
+### Changed — axis confidence is measured from each axis's neutral point
+- A face's axis confidence (local reader) was the distance of the text's mean axis
+  projection from 0.5. Each axis's vocabulary sits off 0.5 by its own amount (0.34 to
+  0.66), so an axis far off 0.5 read as confident for almost any text and an axis near
+  it rarely did. Whether a low-relevance face was left unplaced therefore depended on
+  the face's vocabulary, not on the text: methodology, whose axes sit near 0.5, was
+  unplaced in 47% of 1,497 sampled working prompts, while ethics and aesthetics, below
+  the relevance cut even more often, were almost never unplaced.
+- Confidence is now measured from each axis's neutral point, the IDF-weighted mean
+  projection of the whole vocabulary (`GeometricBridge._neutral_axis_centre`), scaled so
+  that a pole is 1. These confidences run lower, so the local unplaced threshold is
+  `LOCAL_CONFIDENCE_THRESHOLD = 0.02` (the cloud path, already calibrated per axis,
+  keeps 0.05). On 1,025 general prompts the unplaced faces per prompt go from 0.26 to
+  0.24, and the most-unplaced face from 11.1% (methodology) to 6.4% (aesthetics); on
+  1,497 working prompts, from 0.58 to 0.38 per prompt, methodology 47.4% to 7.6%.
+  A face now goes unplaced when the text does not move its axes, whichever face it is:
+  on the working prompts aesthetics rises from 0.1% to 26%.
+- Weights change slightly (they carry `0.7 + 0.3 * confidence`); positions do not.
+
 ## [0.25.0] - 2026-12-17
 
 ### Added — `ape-lean` keeps each reading in a thread
