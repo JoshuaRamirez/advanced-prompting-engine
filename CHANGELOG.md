@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-16
+
+### Added — purpose and fallback, read apart from a text's subject
+- `read_parts(text)` (plain call and MCP tool): whether a text states its purpose and its
+  fallback, read from grammatical markers alone, so its subject cannot move the answer.
+  `purpose` is a purpose clause ("so that", "in order to", "so we can"), a causal "because"
+  or a named end ("the goal is", a "Why:" line); `fallback` is a negative condition ("if
+  not", "unless"), an alternative ("otherwise"), a stated or waiting default, the status quo,
+  or a statement that no answer is needed. Each part lists the markers found with their
+  offsets. The face reading is not used and is unchanged.
+- Measured on 60 hand-labelled prompts from real use, labelled before either reader ran and
+  not used to choose the markers: `purpose` agrees with the labels on 52 of 60 (balanced
+  accuracy 0.73; no false positives, 7 of 15 stated purposes found), where the teleology face
+  above its mean agrees on 22 of 60 (0.47, chance). `fallback` could not be measured there
+  (one prompt in 60 states one) and agreed on 9 of 20 hand-labelled requests elsewhere, below
+  the face rule's 12: treat it as experimental.
+
 ## [0.23.0] - 2026-12-15
 
 ### Added — the words against a face in the construction basis

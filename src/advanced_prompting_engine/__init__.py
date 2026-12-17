@@ -21,9 +21,9 @@ the full construction basis (all eight stages, as the MCP tool returns it),
 without starting the server.
 """
 
-__version__ = "0.23.0"
+__version__ = "0.24.0"
 
-__all__ = ["MeasurementStore", "__version__", "create_prompt_basis", "read_drift", "read_lean", "read_readout", "read_trajectory"]
+__all__ = ["MeasurementStore", "__version__", "create_prompt_basis", "read_drift", "read_lean", "read_parts", "read_readout", "read_trajectory"]
 
 
 def __getattr__(name):
@@ -36,6 +36,10 @@ def __getattr__(name):
         from advanced_prompting_engine.lean.drift import read_drift
 
         return read_drift
+    if name == "read_parts":
+        from advanced_prompting_engine.lean.parts import read_parts
+
+        return read_parts
     if name == "read_readout":
         from advanced_prompting_engine.lean.readout import read_readout
 

@@ -302,6 +302,21 @@ def create_server(db_path: str | None = None, measurement_path: str | None = Non
         return json.dumps(_read_readout(prompt), default=_json_default)
 
     @mcp.tool()
+    def read_parts(text: str) -> str:
+        """Whether a text states its purpose and its fallback, apart from what it is about.
+
+        Fast (no model, microseconds). 'purpose' is stated when the text says
+        what it is for (a purpose clause such as 'so that' or 'in order to', a
+        causal 'because', or a named end such as 'the goal is'); 'fallback' when
+        it says what happens if its condition fails or it gets no answer ('if
+        not', 'unless', 'otherwise', 'by default', 'no reply needed'). Each part
+        lists the markers found with their offsets. The face reading is not used.
+        """
+        from advanced_prompting_engine.lean.parts import read_parts as _read_parts
+
+        return json.dumps(_read_parts(text), default=_json_default)
+
+    @mcp.tool()
     def read_trajectory(prompts: list | str, window: int | None = None) -> str:
         """Measure a thread of prompts in order: its signature, drift and trend.
 
