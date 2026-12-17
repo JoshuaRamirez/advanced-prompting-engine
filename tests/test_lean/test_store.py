@@ -106,3 +106,50 @@ class TestMeasurementStore:
         store = MeasurementStore(tmp_path / "none.jsonl")
         assert store.records() == [] and store.threads() == []
         assert store.trajectory("x")["readable"] == 0
+
+
+def _blank_out(path, thread):
+    """Overwrite ``thread``'s lines in place with unreadable bytes of the same length."""
+    lines = path.read_bytes().splitlines(keepends=True)
+    out = [b"#" * (len(ln) - 1) + b"\n" if json.loads(ln)["thread"] == thread else ln for ln in lines]
+    path.write_bytes(b"".join(out))
+
+
+class TestStoreIndex:
+    def test_add_and_reading_a_thread_do_not_read_other_threads_lines(self, tmp_path):
+        store = MeasurementStore(tmp_path / "m.jsonl")
+        for text in BUILD:
+            store.add(text, "other")
+        store.add(ETHICS[0], "mine")
+        _blank_out(store.path, "other")
+        rec = store.add(ETHICS[1], "mine")
+        assert rec["step"] == 1
+        assert [r["step"] for r in store.records("mine")] == [0, 1]
+        assert store.trajectory("mine")["readable"] == 2
+
+    def test_lines_another_writer_added_are_counted(self, tmp_path):
+        store = MeasurementStore(tmp_path / "m.jsonl")
+        store.add(ETHICS[0], "a")
+        other = json.loads(store.path.read_text().splitlines()[0])
+        with store.path.open("a") as fh:
+            fh.write(json.dumps(dict(other, step=1)) + "\n")
+        assert store.add(ETHICS[1], "a")["step"] == 2
+        assert len(store.records("a")) == 3
+
+    def test_an_index_that_does_not_match_the_file_is_rebuilt(self, tmp_path):
+        store = MeasurementStore(tmp_path / "m.jsonl")
+        for text in ETHICS:
+            store.add(text, "a")
+        first = store.path.read_text().splitlines()[0]
+        store.path.write_text(first + "\n")  # the file replaced by a shorter one
+        assert store.add(BUILD[0], "a")["step"] == 1
+        store.index_path.write_text("not json")
+        assert store.add(BUILD[1], "a")["step"] == 2
+        assert store.threads() == ["a"]
+
+    def test_a_store_whose_index_cannot_be_written_still_works(self, tmp_path):
+        store = MeasurementStore(tmp_path / "m.jsonl")
+        store.index_path.mkdir()  # a folder where the index file would go
+        store.add(ETHICS[0], "a")
+        assert store.add(ETHICS[1], "a")["step"] == 1
+        assert [r["step"] for r in store.records("a")] == [0, 1]

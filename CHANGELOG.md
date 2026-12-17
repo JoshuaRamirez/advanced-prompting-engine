@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.1] - 2026-12-17
+
+### Changed
+
+- `MeasurementStore` keeps an index beside its file (`<file>.index.json`): how many
+  bytes of the file it covers and the byte offset of each thread's records. Adding a
+  text and reading one thread (`add`, `records(thread)`, `trajectory`, `threads`) no
+  longer read the whole file, only the lines added since the index was saved and the
+  thread's own lines. `ape-lean --store` on a 13,000-record store (10 MB) took a median
+  0.200 s and now 0.094 s, near its 0.08 s on an empty store; its output is unchanged.
+  The index is a cache: missing, unreadable or not matching the file, it is rebuilt
+  from the file; lines another writer appended are indexed on the next call; a folder
+  that cannot be written leaves the store working without it. It grows by about ten
+  bytes per record.
+
 ## [0.26.0] - 2026-12-17
 
 ### Changed — axis confidence is measured from each axis's neutral point
