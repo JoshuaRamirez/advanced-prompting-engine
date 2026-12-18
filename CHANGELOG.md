@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.3] - 2026-12-18
+
+### Changed
+
+- `read_parts` finds more fallbacks in written instructions. Besides marked clauses, it now
+  reads a required failure behaviour ("a build that fails the check is refused", "any other
+  failure stops the run", "a script that refuses is a stop", "an error message instead of a
+  blank chart", "even on failure"), a request to report what could not be done ("say anything
+  you could not test and why"), and a condition on something going wrong ("if anything goes
+  wrong", "if the test checks something wrong"). Failures named as the subject ("show the
+  refusals stop") are not counted. On the same 70 held-out paragraphs as 0.26.2 (the markers
+  were changed against the separate 70 only, and the held-out set was scored once),
+  agreement rose from 52 to 54 of 70 and recall from 3 to 5 of 20, with false positives
+  unchanged at 1. On 1,029 general prompts the number of texts read as stating a fallback is
+  unchanged (5). `fallback` stays experimental.
+
 ## [0.26.2] - 2026-12-17
 
 ### Fixed

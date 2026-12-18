@@ -271,9 +271,11 @@ agreed with the labels on 52 of 60 with no false positives, where the teleology 
 mean agreed on 22. It finds about half of the stated purposes: a reason given in a plain
 sentence ("I'm going to bed, so act like me") is often missed. `fallback` is experimental. On
 70 held-out paragraphs of written instructions, 20 of which state a fallback (labelled before
-any reader ran; the markers were tuned on a separate 70), it agrees on 52 of 70 and 3 of the 4
-fallbacks it reports are real, but it finds only 3 of the 20: most fallbacks in instructions
-are written as a failure ending or a required failure behaviour, not as a marked clause.
+any reader ran; the markers were tuned on a separate 70), it agrees on 54 of 70 and 5 of the 6
+fallbacks it reports are real, but it finds only 5 of the 20 (0.26.3, up from 3: it now also reads
+a required failure behaviour such as "a build that fails is refused" or "an error message instead
+of a blank chart"). Most of the fallbacks it misses are written as a fixed ending form a reader
+is told to finish with, which is a house convention rather than English grammar.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
