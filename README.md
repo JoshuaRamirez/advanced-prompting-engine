@@ -277,6 +277,13 @@ a required failure behaviour such as "a build that fails is refused" or "an erro
 of a blank chart"). Most of the fallbacks it misses are written as a fixed ending form a reader
 is told to finish with, which is a house convention rather than English grammar.
 
+On requests for a decision (0.26.4), it reads "the merge waits for your answer", "nothing needs
+you" and "until it is made, every run ends red" as fallbacks, and no longer counts an option
+labelled "safe: nothing changes". It agrees with hand labels on 27 of 30 development requests
+but on only 9 of 19 held-out ones: those labels also count a report's own next step ("I'll
+confirm at six", "tomorrow: deploy once the build passes") as what happens without an answer,
+which no marker reads yet.
+
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
 `read_trajectory(texts)` reads a list of texts in the order they were written (one

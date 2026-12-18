@@ -84,12 +84,21 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("stated default", r"(?:^|\n)\s*[*_#-]*\s*default\s*[*_]*\s*:"),
     ("stated default", r"\bfall ?back\b"),
     ("waiting default", r"\buntil (?:you|he|she|they|someone|then|told)\b"),
+    # "Until it is made, every run ends red": the state that holds until the act is done.
+    ("waiting default", r"(?:^|(?<=[.;:!?\n])\s*)until (?:it|this|that|they|these) (?:is|are) (?:made|done|fixed|answered|decided|approved|merged|released)\b"),
     ("waiting default", r"\b(?:in the meantime|meanwhile)\b"),
     ("waiting default", rf"\b{_SUBJ}(?:'ll| will| would| shall) (?:wait|hold|keep|leave|stay|pause)\b"),
-    ("status quo", r"\b(?:stays|remains|stay|remain|is left|are left) (?:as (?:it is|they are|is)|unchanged|in place)\b"),
-    ("status quo", r"\b(?:changes|touches) nothing\b|\bnothing (?:changes|happens|runs|moves)\b"),
+    # Something waits on the reader's word: "the merge waits for an answer", "held for your reply".
+    ("waiting default", rf"\b(?:waits?|waiting|held|holds?) (?:for|on) (?:an?|your|his|her|their|the) {_REPLY}s?\b"),
+    ("status quo", r"\b(?:stays|remains|stay|remain|is left|are left) (?:as (?:it is|they are|is)|unchanged|in place|on hold)\b"),
+    # "Nothing changes" as a clause of its own. After a colon it labels an option's
+    # effect ("no: keep it; safe: nothing changes"), and "it changes nothing" says an
+    # action is harmless; neither says what happens without an answer.
+    ("status quo", r"(?<!:\s)(?<!:)\bnothing (?:changes|happens|runs|moves)\b"),
     ("no answer needed", rf"\bno {_REPLY}s? (?:is |are )?(?:needed|required|necessary)\b"),
     ("no answer needed", r"\b(?:no action|nothing) (?:is )?(?:needed|required)\b"),
+    # "Nothing needs you", "it needs nothing from you", "nothing for you to do".
+    ("no answer needed", r"\bnothing (?:needs|requires) (?:you|him|her|them)\b|\bneeds? nothing from\b|\bnothing for (?:you|him|her|them) to do\b"),
     # What must happen when the work fails, stated as a rule rather than an if-clause:
     # "a build that fails the check is refused", "any other failure stops the run",
     # "a script that refuses is a stop", "an error message instead of a blank chart",

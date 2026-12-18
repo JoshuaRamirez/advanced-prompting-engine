@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.4] - 2026-12-18
+
+### Fixed
+
+- `read_parts` reads whether a request for a decision says what happens without an answer.
+  It now reads something left waiting on the reader's word ("the merge waits for your
+  answer"), a statement that nothing is needed ("nothing needs you", "it needs nothing from
+  you", "nothing for you to do"), the state that holds until the act is done ("Until it is
+  made, every nightly run ends red") and "stays on hold". "Nothing changes" no longer counts
+  after a colon, where it labels an option's effect ("safe: nothing changes"), and "changes
+  nothing" no longer counts at all: it says an action is harmless, not what happens without
+  an answer. On 30 requests for a decision labelled before any reader ran (the development
+  set), agreement rose from 20 to 27 of 30 and false positives fell from 7 to 1; on 19
+  separately labelled requests, scored once, from 7 to 9 of 19. On the 70 development
+  paragraphs of written instructions agreement is unchanged (63 of 70). `fallback` stays
+  experimental.
+
 ## [0.26.3] - 2026-12-18
 
 ### Changed
