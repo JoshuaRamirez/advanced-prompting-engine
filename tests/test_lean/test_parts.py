@@ -135,3 +135,28 @@ def test_failure_words_without_a_failure_course_are_not_a_fallback():
         "We could not have done it without you.",
     ):
         assert read_parts(text)["fallback"]["stated"] is False, text
+
+
+def test_an_ask_that_says_what_happens_without_an_answer_states_a_fallback():
+    for text in (
+        "Should we add a second reviewer? The merge waits for your answer.",
+        "The migration is finished and checked. Nothing needs you.",
+        "I have filed the report; it needs nothing from you.",
+        "The audit ran clean, so there is nothing for you to do.",
+        "Should the check scan every file? Until it is made, every nightly run ends red.",
+        "Shall I trim the deck? Otherwise it stays on hold.",
+    ):
+        assert read_parts(text)["fallback"]["stated"] is True, text
+
+
+def test_an_option_described_as_changing_nothing_is_not_a_fallback():
+    # A labelled option's effect, or an action said to be harmless, is not what
+    # happens without an answer.
+    for text in (
+        "Pick one. Keep: leave the checker as it is (safe: nothing changes). Trim: limit what it reads.",
+        "Merge the cleanup branch; it changes nothing at run time.",
+        "Should I close the old ticket? safe: changes nothing; easy: one line.",
+    ):
+        assert read_parts(text)["fallback"]["stated"] is False, text
+    assert read_parts("If you say no, nothing changes.")["fallback"]["stated"] is True
+    assert read_parts("Leave it for now and nothing happens until Monday.")["fallback"]["stated"] is True
