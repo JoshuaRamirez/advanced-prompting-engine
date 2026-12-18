@@ -14,8 +14,12 @@ them out:
   whatever its subject ("if not", "if the server is down", "unless told
   otherwise"), an alternative ("otherwise", "failing that"), a stated
   default ("By default, ...", "my default is", "absent an answer"), a waiting
-  default ("until you answer", "I will wait", "in the meantime") or the
-  status quo ("stays as it is", "nothing changes"). An exception ("unless
+  default ("until you answer", "I will wait", "in the meantime"), the
+  status quo ("stays as it is", "nothing changes"), a required failure
+  behaviour ("a build that fails is refused", "any failure stops the run",
+  "an error message instead of a blank chart", "even on failure") or a
+  request to report what could not be done ("anything you could not test").
+  An exception ("unless
   critical") and a setting's described default ("off by default") are not
   fallbacks.
 
@@ -39,8 +43,10 @@ _REPLY = r"(?:answer|reply|response|word|objection|decision|input)"
 _FAILS = (
     r"fails?|failed|breaks|is down|are down|is missing|are missing|lacks?|is wrong|are wrong|is refused|"
     r"cannot|can't|could not|couldn't|does not|doesn't|do not|don't|did not|didn't|is not|isn't|"
-    r"are not|aren't|has no|have no|no longer|hear nothing"
+    r"are not|aren't|has no|have no|no longer|hear nothing|goes wrong|go wrong|went wrong|something wrong|anything wrong"
 )
+_STOPS = r"(?:stops?|halts?|blocks?|ends?|aborts?)"
+_HANDLED = r"(?:refused|rejected|stopped|reported|blocked|held|skipped|retried|rolled back|returned|dropped|kept)"
 
 # (kind, pattern). Kinds name the grammatical form, so a caller can weigh them.
 PURPOSE_MARKERS: tuple[tuple[str, str], ...] = (
@@ -84,6 +90,17 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("status quo", r"\b(?:changes|touches) nothing\b|\bnothing (?:changes|happens|runs|moves)\b"),
     ("no answer needed", rf"\bno {_REPLY}s? (?:is |are )?(?:needed|required|necessary)\b"),
     ("no answer needed", r"\b(?:no action|nothing) (?:is )?(?:needed|required)\b"),
+    # What must happen when the work fails, stated as a rule rather than an if-clause:
+    # "a build that fails the check is refused", "any other failure stops the run",
+    # "a script that refuses is a stop", "an error message instead of a blank chart",
+    # "even on failure". "the refusals stop" (failures as the subject) is not one.
+    ("failure behaviour", rf"\b(?:that|which|who)\s+(?:fails?|refuses|breaks|errors?)\b[^.;:?!\n]{{0,60}}?\b(?:is|are|gets|get)\s+{_HANDLED}\b"),
+    ("failure behaviour", rf"\b(?:failures?|errors?|refusals?)\s+{_STOPS}\s+(?:the|a|an|it|this|that|any|all|everything|work)\b"),
+    ("failure behaviour", r"\bis a stop\b"),
+    ("failure behaviour", r"\b(?:error|failure|warning)\b[^.;:?!\n]{0,40}?\binstead of\b"),
+    ("failure behaviour", r"\b(?:on|upon) (?:failure|error|timeout)\b|\bin (?:the )?(?:event|case) of (?:an? )?(?:failure|error|outage|timeout)\b"),
+    # Reporting what could not be done: "say anything you could not test and why".
+    ("failure report", r"\b(?:anything|whatever)\s+(?:you|we|it|they|i)\s+(?:could not|couldn't|cannot|can't|did not|didn't)\b"),
 )
 
 _PURPOSE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in PURPOSE_MARKERS)

@@ -309,7 +309,8 @@ def create_server(db_path: str | None = None, measurement_path: str | None = Non
         what it is for (a purpose clause such as 'so that' or 'in order to', a
         causal 'because', or a named end such as 'the goal is'); 'fallback' when
         it says what happens if its condition fails or it gets no answer ('if
-        not', 'unless', 'otherwise', 'by default', 'no reply needed'). Each part
+        not', 'unless', 'otherwise', 'by default', 'no reply needed', or a
+        required failure behaviour such as 'a build that fails is refused'). Each part
         lists the markers found with their offsets. The face reading is not used.
         """
         from advanced_prompting_engine.lean.parts import read_parts as _read_parts

@@ -102,3 +102,36 @@ def test_a_setting_described_by_default_is_not_a_fallback():
     assert read_parts("Logging is off by default.")["fallback"]["stated"] is False
     assert read_parts("The greeting goes out after 10 s by default.")["fallback"]["stated"] is False
     assert read_parts("By default, I will keep the current plan.")["fallback"]["stated"] is True
+
+
+def test_a_required_failure_behaviour_is_a_fallback():
+    # What must happen when the main course fails, stated as a rule rather than an if-clause.
+    for text in (
+        "Build the image first; a build that fails the smoke test is refused.",
+        "Run the migration. Any other blocking failure stops the run.",
+        "Never work around a guard: a script that refuses is a stop, reported.",
+        "When the feed is empty, show an error message instead of a blank chart.",
+        "Restore the backup, and clean up the temporary files even on failure.",
+    ):
+        r = read_parts(text)
+        assert r["fallback"]["stated"] is True, text
+
+
+def test_reporting_what_could_not_be_done_is_a_fallback():
+    for text in (
+        "Test every endpoint and say plainly anything you could not test and why.",
+        "Fix the flaky test; if the test checks something wrong, change it.",
+        "If anything goes wrong during the upgrade, stop and write it down.",
+    ):
+        assert read_parts(text)["fallback"]["stated"] is True, text
+
+
+def test_failure_words_without_a_failure_course_are_not_a_fallback():
+    # Failures that are the subject, not a course for when the work fails.
+    for text in (
+        "Find the cause, fix it, and show the refusals stop.",
+        "The report lists the failures by week.",
+        "Use a red label instead of a blue one.",
+        "We could not have done it without you.",
+    ):
+        assert read_parts(text)["fallback"]["stated"] is False, text
