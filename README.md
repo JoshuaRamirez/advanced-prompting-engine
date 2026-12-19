@@ -160,7 +160,8 @@ reading["line"]                                  # the inference: what it leans 
 face = reading["raw"]["leading"][0]
 reading["raw"]["faces"][face]                    # the measurement: weight, raw_score, confidence, grounds
 # {"weight": ..., "relevance_z": ..., "evidence": "intent", "grounds": [{"word": "...", "pull": ...}, ...],
-#  "raw_score": ..., "confidence": ..., "against": [{"word": "...", "pull": -...}, ...]}
+#  "raw_score": ..., "confidence": ..., "against": [{"word": "...", "pull": -...}, ...],
+#  "baseline": ..., "above_baseline": ...}
 ```
 
 A face's `weight` is its rank within this one prompt: the twelve scores are rescaled so the
@@ -169,6 +170,16 @@ cannot be compared between prompts. Compare prompts on `raw_score`, the face's r
 that rescale (the same measure in every prompt; it can be negative). `confidence` is how sure
 the engine is of where the face sits; it is `null` when the face was not placed at all
 (`evidence` is `"unmatched"`), and such a face's weight of 0.1 is a default, not a reading.
+
+`raw_score` compares one face across prompts, not two faces within one prompt: each face has a
+**baseline** (0.27.0), the raw score it earns from words that say nothing in particular about
+it, and the baselines differ. Narrow faces sit below zero (ethics about -0.010, methodology
+-0.005) and broad ones above (ontology about +0.007), by the same amount in every prompt. So a
+text that never touches ethics still reads ethics lowest on `raw_score`. `above_baseline`
+(`raw_score - baseline`) puts the twelve faces on one scale: Kant's "Act only according to that
+maxim whereby you can at the same time will that it should become a universal law" ranks ethics
+sixth on `raw_score` and first on `above_baseline`. The weights and the leading and neglected
+faces do not use it.
 
 Each face also carries its **against** words (0.19.0): the words that pull its relevance down,
 strongest first, each with a negative pull. Grounds and against words together sum to the

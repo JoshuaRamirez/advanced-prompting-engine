@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-19
+
+### Added
+
+- Each face of a lean reading (`read_lean`, `read_text`) carries `baseline` and
+  `above_baseline`. The baseline is the raw score a face earns from words that say nothing in
+  particular about it: the squared-IDF weighted mean of the face's discriminative similarity
+  over the vocabulary (`GeometricBridge.face_baseline()`), the same in every prompt. The
+  baselines differ by face because the face centroids differ in breadth: ethics about -0.010,
+  methodology -0.005, ontology +0.007. So `raw_score` compares one face across prompts, but
+  not two faces within one prompt; `above_baseline` (`raw_score - baseline`) does. On 2,705
+  readings of real prompts, ethics sat in the lowest tenth of all raw scores in 73% of them
+  and in 15% above its baseline; Kant's categorical imperative ranks ethics sixth on raw score
+  and first above its baseline. Weights, the leading and neglected faces, and the one-line
+  lean are unchanged.
+
+### Fixed
+
+- The comment on the bridge's partial per-face column centering said "0.5"; the code
+  subtracts 0.2 of each face's vocabulary mean, as 0.7.0 recorded. The comment now gives the
+  benchmark scores behind that choice.
+
 ## [0.26.4] - 2026-12-18
 
 ### Fixed
