@@ -61,6 +61,8 @@ def _compact(basis: dict) -> dict:
                 "grounds": [g["word"] for g in v.get("grounds", [])],
                 "against": [a["word"] for a in v.get("against", [])],
                 "raw_score": v.get("raw_score"),
+                "baseline": v.get("baseline"),
+                "above_baseline": v.get("above_baseline"),
                 "confidence": _lean_confidence(v),
             }
             for b, v in basis.get("coordinate", {}).items()
@@ -128,6 +130,8 @@ def _focused(basis: dict) -> dict:
             "grounds": [g["word"] for g in coordinate.get(face, {}).get("grounds", [])],
             "against": [a["word"] for a in coordinate.get(face, {}).get("against", [])],
             "raw_score": coordinate.get(face, {}).get("raw_score"),
+            "baseline": coordinate.get(face, {}).get("baseline"),
+            "above_baseline": coordinate.get(face, {}).get("above_baseline"),
             "confidence": _lean_confidence(coordinate.get(face, {})),
         })
 
