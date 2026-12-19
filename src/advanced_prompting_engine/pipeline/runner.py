@@ -108,7 +108,7 @@ class PipelineRunner:
         raw_input: str | dict,
         state: PipelineState | None = None,
     ) -> None:
-        """Give each face of the coordinate the words for and against it, and its raw score.
+        """Give each face of the coordinate the words for and against it, its raw score and baseline.
 
         ``grounds`` is the same list ``read_lean`` gives: the prompt words that
         pull the face's relevance up, strongest first, each with its ``pull``.
@@ -117,6 +117,10 @@ class PipelineRunner:
         A pre-formed coordinate or a cloud-embedded prompt has no per-token
         pulls, so its faces get empty lists; on the cloud path ``raw_score``
         comes from the cloud bridge's discriminative relevance.
+        ``baseline`` and ``above_baseline`` are ``read_lean``'s: the score the
+        face earns from words that say nothing about it, and ``raw_score``
+        less that. They are None where ``raw_score`` is None, and on the
+        cloud path, whose scores the local baseline does not describe.
         """
         coordinate = (basis or {}).get("coordinate")
         if not coordinate:
@@ -129,6 +133,8 @@ class PipelineRunner:
                     entry["grounds"] = []
                     entry["against"] = []
                     entry["raw_score"] = round(float(raw.get(face, 0.0)), 4)
+                    entry["baseline"] = None
+                    entry["above_baseline"] = None
             return
 
         grounds: dict[str, list[dict]] = {}
@@ -139,6 +145,7 @@ class PipelineRunner:
             grounds = self._bridge.face_grounds(tokens) if tokens else {}
             against = self._bridge.face_against(tokens) if tokens else {}
             raw_local = self._bridge.face_relevance(tokens) if tokens else {}
+        baseline = self._bridge.face_baseline() if raw_local is not None else {}
         for face, entry in coordinate.items():
             if isinstance(entry, dict):
                 entry["grounds"] = list(grounds.get(face, []))
@@ -148,3 +155,10 @@ class PipelineRunner:
                 entry["raw_score"] = (
                     None if raw_local is None else round(float(raw_local.get(face, 0.0)), 4)
                 )
+                if raw_local is None:
+                    entry["baseline"] = None
+                    entry["above_baseline"] = None
+                else:
+                    b = float(baseline.get(face, 0.0))
+                    entry["baseline"] = round(b, 4)
+                    entry["above_baseline"] = round(float(raw_local.get(face, 0.0)) - b, 4)

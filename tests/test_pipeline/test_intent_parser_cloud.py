@@ -195,6 +195,9 @@ class TestIntentParserCloud:
             assert cloud_basis["coordinate"][face]["raw_score"] == pytest.approx(
                 round(float(expected_raw[face]), 4)
             )
+            # The local baseline does not describe cloud scores.
+            assert cloud_basis["coordinate"][face]["baseline"] is None
+            assert cloud_basis["coordinate"][face]["above_baseline"] is None
         assert cloud_basis["coordinate"]["ethics"]["raw_score"] != default_basis["coordinate"]["ethics"]["raw_score"]
 
     def test_pipeline_runner_init_does_not_calibrate_cloud_eagerly(self, graph_components):

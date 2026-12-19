@@ -338,6 +338,7 @@ from advanced_prompting_engine import create_prompt_basis
 basis = create_prompt_basis(intent="Design an ethical framework for autonomous vehicle decision-making")
 basis["coordinate"]["ethics"]                    # x, y, weight, grounds, raw_score, ... for each of the 12 faces
 basis["coordinate"]["ethics"]["raw_score"]       # relevance before the within-prompt rescale (0.20.0)
+basis["coordinate"]["ethics"]["above_baseline"]  # raw_score less the face's baseline, as read_lean (0.28.0)
 focused = create_prompt_basis(intent="Design an ethical framework for autonomous vehicles", focused=True)
 focused["top_faces"][0]["face"]                  # the guidance-centric reading
 ```

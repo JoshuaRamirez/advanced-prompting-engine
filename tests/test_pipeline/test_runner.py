@@ -167,7 +167,8 @@ class TestCompactOutput:
         compact_size = len(json.dumps(compact))
         full_size = len(json.dumps(full, default=str))
         # 9000 since 0.20.0: each face carries raw_score and confidence (about 450 to 500 bytes).
-        assert compact_size < 9000, f"Compact output too large: {compact_size} bytes"
+        # 9600 since 0.28.0: each face carries baseline and above_baseline (about 480 bytes).
+        assert compact_size < 9600, f"Compact output too large: {compact_size} bytes"
         assert compact_size < full_size / 5, "Compact should be >5x smaller than full"
 
     def test_compact_has_position_summary(self, full_pipeline):
