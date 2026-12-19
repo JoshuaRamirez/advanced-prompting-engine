@@ -80,6 +80,14 @@ class FaceReading:
     # The words that pull this face's relevance down, strongest first, each
     # ``pull`` negative. Grounds and against words together sum to raw_score.
     against: list[dict] = field(default_factory=list)
+    # The face's raw score for words drawn at random from the vocabulary: the
+    # same in every prompt. Narrow faces (ethics) sit below zero, broad ones
+    # (ontology) above, so raw scores of two faces are not on one scale.
+    baseline: float = 0.0
+    # raw_score - baseline: how far the words lift this face above what it
+    # earns from words that say nothing about it. This is the scale on which
+    # the twelve faces of one reading can be compared with each other.
+    above_baseline: float = 0.0
 
 
 @dataclass
@@ -114,6 +122,7 @@ def read_text(text: str, variant: str = "raw") -> Lean:
     disc = bridge.face_relevance(tokens) if tokens else {f: 0.0 for f in ALL_FACES}
     grounds = bridge.face_grounds(tokens) if tokens else {f: [] for f in ALL_FACES}
     against = bridge.face_against(tokens) if tokens else {f: [] for f in ALL_FACES}
+    baseline = bridge.face_baseline()
     values = list(disc.values())
     mean = sum(values) / len(values)
     spread = pstdev(values) or 1.0
@@ -129,6 +138,8 @@ def read_text(text: str, variant: str = "raw") -> Lean:
                 grounds[face],
                 round(float(disc[face]), 4),
                 against=against[face],
+                baseline=round(baseline[face], 4),
+                above_baseline=round(float(disc[face]) - baseline[face], 4),
             )
         else:
             faces[face] = FaceReading(
@@ -140,6 +151,8 @@ def read_text(text: str, variant: str = "raw") -> Lean:
                 round(float(entry["confidence"]), 3),
                 {"x": int(entry["x"]), "y": int(entry["y"])},
                 against[face],
+                round(baseline[face], 4),
+                round(float(disc[face]) - baseline[face], 4),
             )
 
     order = sorted(ALL_FACES, key=lambda f: (faces[f].weight, faces[f].relevance_z), reverse=True)

@@ -61,6 +61,9 @@ class GeometricBridge:
         # Each axis's neutral point: the IDF-weighted mean projection of the
         # whole vocabulary, shape (24,). Confidence is measured from here.
         self._axis_centre: np.ndarray | None = None
+        # Each face's relevance for words drawn at random from the vocabulary
+        # (squared-IDF weighted); computed on first use by face_baseline().
+        self._baseline: dict[str, float] | None = None
         self._vocab: dict[str, int] = {}
         self._faces: list[str] = []
         # Disambiguation
@@ -93,15 +96,18 @@ class GeometricBridge:
 
             with np.load(str(npz_path)) as npz:
                 face_sim_raw = npz["face_sim"]
-                # Partial per-face column centering: subtract half of each
+                # Partial per-face column centering: subtract a fifth of each
                 # face's mean across vocabulary. Faces with very "specific"
                 # centroids (ethics, methodology) otherwise accumulate
                 # systematic negative bias from generic tokens. Full
-                # centering over-corrects — ontology/teleology are
-                # genuinely broader, their positive bias is partly real
-                # signal. 0.5 is a pragmatic midpoint found by benchmark.
+                # centering over-corrects on the 8-text benchmark
+                # (scripts/benchmark_8texts.py: 18/20 at 0.2, 16/20 at 0.5,
+                # 15/20 at 1.0) — ontology/teleology are genuinely broader,
+                # their positive bias is partly real signal. What remains of
+                # each face's bias is reported, not removed: face_baseline().
                 col_means = face_sim_raw.mean(axis=0, keepdims=True)
                 self._face_sim = (face_sim_raw - 0.2 * col_means).astype(np.float32)
+                self._baseline = None
                 self._axis_proj = npz["axis_proj"]
                 self._idf = npz["idf"]
                 self._axis_centre = self._neutral_axis_centre(self._axis_proj, self._idf)
@@ -577,6 +583,31 @@ class GeometricBridge:
         if not self.is_loaded:
             return 0
         return sum(1 for t in tokens if t in self._vocab)
+
+    def face_baseline(self) -> dict[str, float]:
+        """Each face's relevance for words drawn at random from the vocabulary.
+
+        ``face_relevance`` is a squared-IDF weighted mean of each word's
+        discriminative face similarity, so its expectation over the
+        vocabulary, with words weighted the same way, is the face's
+        baseline: the score a text earns on that face without saying
+        anything in particular about it. Faces with narrow centroids
+        (ethics, methodology) sit below zero and broad ones (ontology)
+        above, by the same amount in every prompt. ``relevance - baseline``
+        puts the twelve faces on one scale; the ranking and the weights do
+        not use it. All zeros when the bridge is not loaded.
+        """
+        if not self.is_loaded or self._idf is None:
+            return {f: 0.0 for f in ALL_FACES}
+        if self._baseline is None:
+            w = self._idf.astype(np.float64) ** 2
+            total = float(w.sum())
+            if total < 1e-12:
+                self._baseline = {f: 0.0 for f in self._faces}
+            else:
+                col = (self._face_sim.astype(np.float64) * w[:, np.newaxis]).sum(axis=0) / total
+                self._baseline = {face: float(col[i]) for i, face in enumerate(self._faces)}
+        return dict(self._baseline)
 
     @property
     def has_phase_data(self) -> bool:
