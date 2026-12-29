@@ -324,7 +324,7 @@ from advanced_prompting_engine import read_parts
 
 r = read_parts("Write a summary of the outage for the board.")
 r["audience"]["stated"]    # True
-r["audience"]["markers"]   # [{"marker": "made for readers", "phrase": "summary of the outage for the board", "at": 8}]
+r["audience"]["markers"][0]   # {"marker": "made for readers", "phrase": "Write a summary of the outage for the board", "at": 0}
 read_parts("Why do teenagers sleep late?")["audience"]["stated"]   # False: they are the subject
 ```
 
