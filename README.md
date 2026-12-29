@@ -101,7 +101,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
-| `read_parts` | Fast — whether a text states its purpose and its fallback, read from grammatical markers apart from its subject |
+| `read_parts` | Fast — whether a text states its purpose, its fallback and its next step, read from grammatical markers apart from its subject |
 | `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 | `store_measure` | Fast — measure one prompt and keep it in a named thread of the server's measurement store (no text kept) |
 | `store_trajectory` | Fast — a kept thread's trajectory, as `read_trajectory` gives it, without re-reading the texts; no thread lists the threads |

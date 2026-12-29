@@ -78,7 +78,8 @@ PURPOSE_MARKERS: tuple[tuple[str, str], ...] = (
 )
 
 FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
-    ("alternative", r"\botherwise\b"),
+    # Not "the evidence says otherwise" or "an otherwise sound plan".
+    ("alternative", r"(?<!\bsays )(?<!\bsay )(?<!\bsuggests )(?<!\bshows )(?<!\ban )(?<!\bthe )\botherwise\b"),
     ("alternative", r"\bor else\b"),
     ("alternative", r"\bfailing (?:that|this|which)\b"),
     # "unless" counts when what follows is someone's word or decision ("unless told
@@ -135,6 +136,9 @@ NEXT_STEP_MARKERS: tuple[tuple[str, str], ...] = (
     ("commitment", r"\b(?:i|we)(?:'ll| will| shall|'m going to| am going to|'re going to| are going to)\s+(?:(?:now|then|also|next)\s+)?(?!not\b|never\b|need\b|no\b)\w+"),
     # The work's own future: "the site will go down when the tests finish".
     ("commitment", rf"\b(?!what\b|which\b|who\b|i\b|we\b|you\b)\w+ will (?:then |now |also )?{_VERB_AHEAD}\b"),
+    # The present for a settled future: "I merge once the tests pass", "I keep watching".
+    ("commitment", r"\b(?:i|we) (?:then |now )?(?!am\b|are\b|was\b|were\b|have\b|had\b|did\b|do\b|can\b|could\b|would\b|cannot\b|\w+ed\b)\w+(?: (?!not\b)\w+){0,4} (?:once|as soon as) (?:the|it|its|that|they|this)\b"),
+    ("commitment", r"\b(?:i|we) (?:keep|continue) \w+ing\b"),
     ("under way", r"\b(?:is|are) (?:now|still|currently|already) (?:running|building|testing|working|waiting|being \w+ed)\b"),
     ("under way", r"\b(?:is|are) (?:running|building|testing)(?: now)?(?=\s*(?:[.;,)\n]|$))"),
     ("under way", r"\b(?:has|have) been (?:running|building|testing|working)\b"),
@@ -142,6 +146,9 @@ NEXT_STEP_MARKERS: tuple[tuple[str, str], ...] = (
     # "Stage 4 starting." as a clause of its own.
     ("under way", r"\bstarting(?: now)?(?=\s*(?:[.;\n]|$))"),
     ("scheduled", rf"(?:^|(?<=[.;\n])\s*)[*_-]*\s*(?:next|{_DAY})\s*[*_]*\s*:"),
+    # "Next report in two hours", "Round 27 starts the count".
+    ("scheduled", r"\bnext \w+ (?:in (?:about |around )?(?:\d|an?\b|one|two|three|four|five|six)|at \d|tomorrow|tonight)"),
+    ("scheduled", r"\b(?:round|stage|phase|step|part|batch|wave|sprint|week|day) \d+ (?:starts|begins|follows|turns to|comes next|is next)\b"),
     ("scheduled", r"\b(?:goes|go) (?:live|out) (?:with|in|on|at|tomorrow|tonight|after|when|once)\b"),
     ("scheduled", r"\bfollows? (?:after|in|at|once|when|tomorrow|tonight|next)\b"),
     ("queued", r"\b(?:filed|queued|scheduled)\s+(?:as|for)\b|\b(?:queued|scheduled)\s+to\s+\w+"),
@@ -194,9 +201,13 @@ def _find(text: str, markers) -> list[dict]:
 
 
 def _in_option_note(text: str, at: int) -> bool:
-    """Whether ``at`` is in the bracketed note of an answer option ("no: keep it [... until then]")."""
+    """Whether ``at`` is in the bracketed note that follows an answer option ("keep it [... until then]").
+
+    The bracket has words before it on its line; a line that is itself bracketed is ordinary text.
+    """
     line = text[text.rfind("\n", 0, at) + 1 : at]
-    return bool(_OPTION_LINE.match(line)) and line.count("[") > line.count("]")
+    opened = line.rfind("[")
+    return opened > line.rfind("]") and bool(line[:opened].strip())
 
 
 def _part(text: str, markers) -> dict:
