@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-29
+
+### Added
+
+- `read_parts` reads a third act, `next_step`: the text commits its writer, or the work itself,
+  to a course that goes on without the reader ("I will confirm at six", "the build is running
+  now", "Tomorrow: deploy the fix", "filed for repair"). A step that waits on the reader ("if
+  you agree, I will merge"), one inside a question, a quotation or an answer option, and a
+  refusal are not next steps. `line` names it only when it is stated. A fallback says what
+  happens when something fails or is absent; a next step says what happens anyway, so a reader
+  who asks "what happens if I do not answer?" is served by either. On 40 held-out reports and
+  requests, labelled by a separate reader before any marker ran, fallback or next step agrees
+  with the labels on 31, against 23 for 0.28.0's fallback alone. The part is experimental: a
+  first version of the markers did not improve on an earlier held-out set (26 of 40 before and
+  after), which then became development data.
+
+### Fixed
+
+- A fallback marker inside the bracketed note of an answer option ("keep it [safe: nothing
+  changes]") is not counted, nor is the adverb "otherwise" in "the evidence says otherwise" or
+  "an otherwise sound plan".
+
 ## [0.28.0] - 2026-12-19
 
 ### Added

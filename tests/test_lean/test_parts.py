@@ -160,3 +160,62 @@ def test_an_option_described_as_changing_nothing_is_not_a_fallback():
         assert read_parts(text)["fallback"]["stated"] is False, text
     assert read_parts("If you say no, nothing changes.")["fallback"]["stated"] is True
     assert read_parts("Leave it for now and nothing happens until Monday.")["fallback"]["stated"] is True
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("The draft is ready. I will confirm the figures at six.", "commitment"),
+        ("The site will go down when the tests finish.", "commitment"),
+        ("Both fixes are in; the build is running now.", "under way"),
+        ("Stage 3 is complete. Stage 4 starting.", "under way"),
+        ("Tomorrow: deploy the fix after the build passes.", "scheduled"),
+        ("The change is merged and goes live with the next release.", "scheduled"),
+        ("Two faults remain. Both are filed for repair.", "queued"),
+        ("The review passed. I merge once the tests pass.", "commitment"),
+        ("Nothing has changed since noon. Next report in two hours.", "scheduled"),
+        ("Round 27 starts the final count.", "scheduled"),
+    ],
+)
+def test_a_course_that_goes_on_without_the_reader_is_a_next_step(text, kind):
+    r = read_parts(text)
+    assert [m["marker"] for m in r["next_step"]["markers"]] == [kind]
+    assert "next step: stated" in r["line"]
+    # It is not a fallback: nothing here is conditional on failure or silence.
+    assert r["fallback"]["stated"] is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "If you agree, I will merge it.",
+        "Say yes and I will start the migration.",
+        "After your answer I will paint the rest.",
+        "Shall we rerun it? We will need a machine?",
+        "I will not touch the live site.",
+        "yes: I will play a session on the new route",
+        "later: I will add the items myself",
+        "No build is running.",
+        "Tell me what is running.",
+        "Merged and tested.",
+        "Restart the server and check the logs.",
+    ],
+)
+def test_an_offer_a_refusal_an_option_or_a_finished_act_is_not_a_next_step(text):
+    r = read_parts(text)
+    assert r["next_step"] == {"stated": False, "markers": []}
+    assert "next step" not in r["line"]
+
+
+def test_an_option_note_does_not_state_a_fallback():
+    # The bracketed note of an answer option describes that option, not what happens without an answer.
+    assert read_parts("yes: rerun it   [safe: the old one holds until then]")["fallback"]["stated"] is False
+    assert read_parts("keep it: no change   [safe: nothing changes]")["fallback"]["stated"] is False
+    assert read_parts("The old one holds until then.")["fallback"]["stated"] is True
+
+
+def test_otherwise_as_an_adverb_is_not_a_fallback():
+    assert read_parts("The plan claims a gain, but the evidence says otherwise.")["fallback"]["stated"] is False
+    assert read_parts("It is an otherwise sound plan.")["fallback"]["stated"] is False
+    assert read_parts("Correct this reading if the source says otherwise.")["fallback"]["stated"] is True
+    assert read_parts("Send it by noon; otherwise I will wait.")["fallback"]["stated"] is True

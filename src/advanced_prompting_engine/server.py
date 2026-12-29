@@ -303,14 +303,16 @@ def create_server(db_path: str | None = None, measurement_path: str | None = Non
 
     @mcp.tool()
     def read_parts(text: str) -> str:
-        """Whether a text states its purpose and its fallback, apart from what it is about.
+        """Whether a text states its purpose, fallback and next step, apart from what it is about.
 
         Fast (no model, microseconds). 'purpose' is stated when the text says
         what it is for (a purpose clause such as 'so that' or 'in order to', a
         causal 'because', or a named end such as 'the goal is'); 'fallback' when
         it says what happens if its condition fails or it gets no answer ('if
         not', 'unless', 'otherwise', 'by default', 'no reply needed', or a
-        required failure behaviour such as 'a build that fails is refused'). Each part
+        required failure behaviour such as 'a build that fails is refused'); 'next_step' when it commits
+        its writer to a course that goes on without the reader ('I will confirm
+        at six', 'the build is running now', 'filed as a ticket'). Each part
         lists the markers found with their offsets. The face reading is not used.
         """
         from advanced_prompting_engine.lean.parts import read_parts as _read_parts
