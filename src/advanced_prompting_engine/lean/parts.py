@@ -1,6 +1,6 @@
-"""Parts: whether a text states its purpose, its fallback and its next step, apart from its subject.
+"""Parts: whether a text states its purpose, fallback, next step and audience, apart from its subject.
 
-The twelve faces read what a text is about. Three things a well-formed request
+The twelve faces read what a text is about. Four things a well-formed request
 or report does are not subjects but acts, and a text about anything can do them or leave
 them out:
 
@@ -30,6 +30,14 @@ them out:
   on the reader ("if you agree, I will merge", "say yes and I will start"), one
   inside a question, a quotation or an answer option, and a refusal ("I will
   not touch it") are not next steps.
+- ``audience``: the text says who the piece it asks for (or itself) is for: a
+  named audience ("Audience: ...", "aimed at beginners"), a piece made for or
+  addressed to someone ("a summary for the board", "a letter to my landlord",
+  "a children's story"), what the reader is like or knows ("like I am five",
+  "I am new to physics"), or what the reader can do with it ("so that new
+  staff can follow it"). People who are only the subject ("why do teenagers
+  sleep late") or the users of something that is not read, heard or shown ("a
+  dog for someone who works") are not an audience.
 
 A fallback says what happens when something fails or is absent; a next step
 says what happens anyway. A reader who asks "what happens if I do not answer?"
@@ -127,6 +135,62 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("failure report", r"\b(?:anything|whatever)\s+(?:you|we|it|they|i)\s+(?:could not|couldn't|cannot|can't|did not|didn't)\b"),
 )
 
+# Pieces that are read, heard, watched or shown, and the people they are shown to.
+_PIECE = (
+    r"(?:reports?|summary|summaries|pages?|guides?|notes?|e-?mails?|letters?|messages?|posts?|blogs?|articles?|essays?|"
+    r"stor(?:y|ies)|tweets?|poems?|songs?|jokes?|monologues?|speech(?:es)?|toasts?|eulog(?:y|ies)|cards?|comments?|repl(?:y|ies)|"
+    r"documents?|docs|documentation|manuals?|slides?|decks?|presentations?|talks?|lectures?|videos?|podcasts?|"
+    r"brief(?:ing)?s?|memos?|explanations?|explainers?|overviews?|introductions?|tutorials?|lessons?(?: plans?)?|"
+    r"instructions|walkthroughs?|diagrams?|posters?|write-?ups?|announcements?|newsletters?|handouts?|proposals?|"
+    r"descriptions?|quiz(?:zes)?|books?|textbooks?|course|courses|workshops?|pitch|press release|advert(?:isement)?s?)"
+)
+_ADDRESSED = r"(?:e-?mails?|letters?|messages?|notes?|cards?|memos?|toasts?|speech(?:es)?)"
+_PERSON = (
+    r"(?:readers?|audiences?|viewers?|listeners?|beginners?|novices?|newcomers?|strangers?|lay(?:m[ae]n|persons?|people)|"
+    r"someone|somebody|anyone|anybody|people|persons?|child(?:ren)?|kids?|toddlers?|teen(?:ager)?s?|adults?|students?|pupils?|"
+    r"class|classroom|graders?|kindergartn?ers?|undergraduates?|teachers?|professors?|parents?|patients?|customers?|clients?|"
+    r"buyers?|investors?|stakeholders?|executives?|execs?|managers?|management|leaders?|board(?! games?)|committee|directors?|"
+    r"boss|supervisor|employers?|recruiters?|landlord|tenants?|colleagues?|co-?workers?|teammates?|team|staff|employees?|"
+    r"hires|members?|engineers?|developers?|programmers?|scientists?|designers?|analysts?|reviewers?|operators?|"
+    r"admin(?:istrator)?s?|users?|visitors?|public|experts?|specialists?|professionals?|non-(?!fiction)\w+|\w+[- ]year[- ]olds?|"
+    r"friends?|family|mother|mom|momma|mum|father|dad|grand\w+|wife|husband|spouse|partner|girlfriend|boyfriend|"
+    r"valentine|fianc[eé]e?|son|daughter|brother|sister|niece|nephew|neighbou?rs?|army|troops|soldiers|crowd|"
+    r"congregation|voters|citizens|residents)"
+)
+_WRITE = r"(?:write|draft|compose|explain|describe|summari[sz]e|rewrite|rephrase|narrate|teach)"
+_OF = r"(?:(?:an?|the|my|our|your|his|her|their|its|any|all|some|other)\s+)?"
+_OWN = r"(?:my|our|your|his|her|their|an?|the)"
+# "the finance team", "a non-technical board": up to two words before the person.
+_WHOM = rf"{_OF}(?:[\w.-]+\s+){{0,2}}?{_PERSON}\b(?!['’]s?\b)"
+
+AUDIENCE_MARKERS: tuple[tuple[str, str], ...] = (
+    ("named audience", r"(?:^|\n)\s*(?:[-*>#]\s*)*[*_]*\s*(?:(?:the|target|intended)\s+)*(?:audience|readers?|readership)\s*[*_]*\s*:"),
+    ("named audience", r"\b(?:the|my|our|its|your|target|intended) (?:audience|readership|readers?) (?:is|are|will be|would be)\b"),
+    ("named audience", rf"\b(?:aimed at|intended for|meant for|written for|addressed to|pitched at|geared (?:to|towards?)|tailored (?:to|for)) {_WHOM}"),
+    # "Make it suitable for a child"; a place suitable for children is not a piece.
+    ("named audience", rf"\b(?:make|keep|made) (?:it|this|them)\b[^.;:?!\n]{{0,30}}?\bfor {_WHOM}"),
+    # "a summary for the board", "write it up for new hires", "a children's story".
+    ("made for readers", rf"\b{_PIECE}\b[^.;:?!\n]{{0,40}}?\bfor {_WHOM}"),
+    ("made for readers", rf"\b{_WRITE}\b[^.;:?!\n]{{0,60}}?\bfor {_WHOM}"),
+    ("made for readers", rf"\b(?:children|kid|toddler|teen|beginner|layman|student)(?:['’]?s['’]?) {_PIECE}\b"),
+    # A piece or an explanation addressed to someone: "a letter to my landlord".
+    ("addressed to", rf"\b{_ADDRESSED} (?:[\w-]+ ){{0,2}}?to {_OWN} (?!following\b|other\b)\w+"),
+    ("addressed to", rf"\b{_ADDRESSED} (?:\w+ )?(?:asking|telling|thanking|informing|inviting|convincing|persuading) {_OWN} \w+"),
+    ("addressed to", rf"\b(?:explain\w*|describ\w+|present (?:it|this|these|the|my|our)|introduc\w+)\b[^.;:?!\n]{{0,120}}?(?<!superior )(?<!similar )(?<!compared )(?<!related )(?<!due )\bto (?:{_WHOM}|an? [\w-]+ (?:who|that)\b)"),
+    ("addressed to", rf"\b(?:tell|telling|teach|teaching|show|showing|convinc\w+|persuad\w+) {_OWN} (?:[\w-]+ )?{_PERSON}\b(?!['’])(?!\s+(?:how )?to\b)"),
+    # What the reader is like or knows.
+    ("reader described", r"\b(?:like|as if|as though) (?:i(?:'m|’m)?(?: (?!was talking\b|am talking\b)\w+)|you (?:would to|were talking|are talking)|talking to)\b"),
+    ("reader described", rf"\b(?:way|words|terms|language|level|manner) (?:that )?{_WHOM} (?:can|could|would|will|understands?)\b"),
+    # The writer is the reader and says what he or she knows.
+    ("reader described", r"\bi(?:'m|’m| am) (?:(?:a|an|completely|totally|very|quite|relatively|fairly|still|just|absolute|complete|total) )*(?:new to|beginner|novice|newbie|unfamiliar with|not familiar with|not (?:an? )?(?:expert|\w+ person))\b"),
+    ("reader described", r"\bas an? (?:absolute |complete |total )?(?:beginner|novice|newcomer|layman|layperson|non-\w+)\b"),
+    ("reader described", r"\bi (?:(?:do not|don['’]?t|barely|hardly|already|only) )?(?:know|understand) (?:about|a (?:bit|little|fair bit|lot)|the basics|nothing|very little|little|what \w+ (?:is|are|means?)|anything|much)\b"),
+    ("reader described", r"\bi(?: do not|['’]ve| have| don['’]?t)?(?: have)? (?:no|little|some|any|never had) (?:prior |previous |real |formal )?(?:\w+ )?(?:experience|knowledge|background|training)\b"),
+    # What the reader can do with it.
+    ("reader outcome", r"\bafter reading\b"),
+    ("reader outcome", rf"\bso (?:that )?(?:{_WHOM}|he|she|they) (?:can|could|will|would) (?:\w+ )?(?:read|understand|follow|see|decide|learn)\b"),
+)
+
 _VERB_AHEAD = (
     r"(?:go|run|start|begin|follow|finish|land|ship|continue|resume|return|retry|publish|deploy|close|expire|"
     r"be (?:\w+ed|sent|built|done|rerun|run|shown|taken|made))"
@@ -168,6 +232,7 @@ _DENIED = re.compile(r"\b(?:no|none|nothing|what|which|whether|not|never)\b[^,;:
 
 _PURPOSE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in PURPOSE_MARKERS)
 _FALLBACK = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in FALLBACK_MARKERS)
+_AUDIENCE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in AUDIENCE_MARKERS)
 _NEXT_STEP = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in NEXT_STEP_MARKERS)
 
 
@@ -218,9 +283,9 @@ def _part(text: str, markers) -> dict:
 
 
 def read_parts(text: str) -> dict:
-    """Whether ``text`` states its purpose, fallback and next step, with the markers found.
+    """Whether ``text`` states its purpose, fallback, next step and audience, with the markers found.
 
-    Returns ``purpose``, ``fallback`` and ``next_step`` (each ``stated`` and ``markers``), a
+    Returns ``purpose``, ``fallback``, ``next_step`` and ``audience`` (each ``stated`` and ``markers``), a
     one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
     text that is not a string.
     """
@@ -230,16 +295,18 @@ def read_parts(text: str) -> dict:
     fallback = _part(text, _FALLBACK)
     steps = [m for m in _find(text, _NEXT_STEP) if _own_step(text, m["at"])]
     next_step = {"stated": bool(steps), "markers": steps}
+    audience = _part(text, _AUDIENCE)
     return {
         "engine": __version__,
         "purpose": purpose,
         "fallback": fallback,
         "next_step": next_step,
-        "line": _line(purpose, fallback, next_step),
+        "audience": audience,
+        "line": _line(purpose, fallback, next_step, audience),
     }
 
 
-def _line(purpose: dict, fallback: dict, next_step: dict) -> str:
+def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict) -> str:
     def say(name, part):
         if not part["stated"]:
             return f"{name}: not stated"
@@ -247,5 +314,8 @@ def _line(purpose: dict, fallback: dict, next_step: dict) -> str:
         return f'{name}: stated ("{first["phrase"]}")'
 
     line = f"{say('purpose', purpose)}; {say('fallback', fallback)}"
-    # Named only when stated: most texts are requests, whose writer owes no next step.
-    return f"{line}; {say('next step', next_step)}" if next_step["stated"] else line
+    # Named only when stated: most requests owe no next step, and many are for the reader alone.
+    for name, part in (("next step", next_step), ("audience", audience)):
+        if part["stated"]:
+            line = f"{line}; {say(name, part)}"
+    return line

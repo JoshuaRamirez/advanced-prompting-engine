@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - 2026-12-29
+
+### Added
+
+- `read_parts` reads a fourth act, `audience`: the text says who the piece it asks for is for. The
+  markers are a named audience ("aimed at beginners"), a piece made for or addressed to someone
+  ("a summary for the board", "a letter to my landlord"), what the reader is like or knows ("like
+  I am five", "I am new to physics") and what the reader can do with it. People who are only the
+  subject, and the users of something that is not read, heard or shown, are not an audience.
+  `line` names it only when it is stated. On 200 held-out prompts from the public oasst1 set,
+  labelled before the frozen markers were scored on them, balanced accuracy is 0.77 (14 of 25
+  found, 4 false), against 0.59 for the hermeneutics face. The part is experimental.
+
 ## [0.29.0] - 2026-12-29
 
 ### Added

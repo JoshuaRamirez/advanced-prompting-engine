@@ -219,3 +219,44 @@ def test_otherwise_as_an_adverb_is_not_a_fallback():
     assert read_parts("It is an otherwise sound plan.")["fallback"]["stated"] is False
     assert read_parts("Correct this reading if the source says otherwise.")["fallback"]["stated"] is True
     assert read_parts("Send it by noon; otherwise I will wait.")["fallback"]["stated"] is True
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("Audience: new volunteers.\nDescribe the opening routine.", "named audience"),
+        ("A short leaflet on bread, aimed at beginners.", "named audience"),
+        ("Tell a bedtime story about a fox. Make it suitable for a child.", "named audience"),
+        ("Write a summary of the outage for the board.", "made for readers"),
+        ("Write a children's story about a lighthouse.", "made for readers"),
+        ("Write a polite letter to my landlord about the heating.", "addressed to"),
+        ("Explain the rules of chess to a novice.", "addressed to"),
+        ("Explain tides like I am five.", "reader described"),
+        ("I am new to physics. What is a field?", "reader described"),
+        ("Rewrite the steps so that new staff can follow them.", "reader outcome"),
+    ],
+)
+def test_a_text_that_says_who_it_is_for_states_an_audience(text, kind):
+    r = read_parts(text)
+    assert kind in [m["marker"] for m in r["audience"]["markers"]]
+    assert "audience: stated" in r["line"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Why do teenagers sleep late?",
+        "Write a poem about rain.",
+        "Explain gravity to me.",
+        "What is the best dog for someone who works all day?",
+        "Find a place to visit that is suitable for children.",
+        "How can I teach my children to swim?",
+        "Explain why some employers feel superior to their employees.",
+        "Reply to the following message.",
+        "Help me find a present for my wife.",
+    ],
+)
+def test_people_as_subject_or_user_are_not_an_audience(text):
+    r = read_parts(text)
+    assert r["audience"] == {"stated": False, "markers": []}
+    assert "audience" not in r["line"]
