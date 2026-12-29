@@ -253,7 +253,7 @@ r["missing"]     # [{"face": ..., "why": "unplaced" | "low", "relevance_z": ...}
 Every part names the value it comes from in `r["reading"]`, the lean reading it was built on.
 Most prompts sit near the centre of each axis, so a stance is usually "slightly" one way.
 
-## Parts: purpose and fallback, apart from the subject (0.24.0)
+## Parts: purpose, fallback and next step, apart from the subject (0.24.0)
 
 The twelve faces read what a text is about. Whether a request says what it is for, and what
 happens if its condition fails or it gets no answer, are acts, not subjects: a text about
@@ -291,9 +291,25 @@ is told to finish with, which is a house convention rather than English grammar.
 On requests for a decision (0.26.4), it reads "the merge waits for your answer", "nothing needs
 you" and "until it is made, every run ends red" as fallbacks, and no longer counts an option
 labelled "safe: nothing changes". It agrees with hand labels on 27 of 30 development requests
-but on only 9 of 19 held-out ones: those labels also count a report's own next step ("I'll
-confirm at six", "tomorrow: deploy once the build passes") as what happens without an answer,
-which no marker reads yet.
+but on only 9 of 19 held-out ones: those labels also count a report's own next step as what
+happens without an answer.
+
+`next_step` (0.29.0) reads that act: the text commits its writer, or the work itself, to a
+course that goes on without the reader. The markers are a first-person or impersonal future
+("I will confirm at six", "the site will go down when the tests finish"), a course under way
+("the build is running now"), a scheduled one ("Tomorrow: deploy the fix") and a queued one
+("filed for repair"). A step that waits on the reader ("if you agree, I will merge"), a
+question, a quotation, an answer option and a refusal are not next steps.
+
+```python
+r = read_parts("Both fixes are merged. I will confirm the figures at six.")
+r["next_step"]["stated"]   # True
+r["fallback"]["stated"]    # False: nothing here depends on failure or silence
+```
+
+To ask whether a text says what happens without an answer, take either part. On 40 held-out
+reports and requests, labelled before any marker ran, that agrees with the labels on 31 (0.28.0:
+23); it misses 6 of the 20 that say so and reports 3 that do not. It is experimental.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
