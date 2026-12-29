@@ -217,4 +217,5 @@ def test_an_option_note_does_not_state_a_fallback():
 def test_otherwise_as_an_adverb_is_not_a_fallback():
     assert read_parts("The plan claims a gain, but the evidence says otherwise.")["fallback"]["stated"] is False
     assert read_parts("It is an otherwise sound plan.")["fallback"]["stated"] is False
+    assert read_parts("Correct this reading if the source says otherwise.")["fallback"]["stated"] is True
     assert read_parts("Send it by noon; otherwise I will wait.")["fallback"]["stated"] is True

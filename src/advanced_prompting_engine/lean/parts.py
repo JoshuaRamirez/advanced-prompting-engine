@@ -80,6 +80,8 @@ PURPOSE_MARKERS: tuple[tuple[str, str], ...] = (
 FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     # Not "the evidence says otherwise" or "an otherwise sound plan".
     ("alternative", r"(?<!\bsays )(?<!\bsay )(?<!\bsuggests )(?<!\bshows )(?<!\ban )(?<!\bthe )\botherwise\b"),
+    # "Correct this if the source says otherwise" is a condition, unlike the plain statement above.
+    ("negative condition", r"\bif\b[^.;:?!\n]{1,40}?\b(?:says?|suggests|shows) otherwise\b"),
     ("alternative", r"\bor else\b"),
     ("alternative", r"\bfailing (?:that|this|which)\b"),
     # "unless" counts when what follows is someone's word or decision ("unless told
