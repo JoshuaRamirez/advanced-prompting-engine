@@ -101,7 +101,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
-| `read_parts` | Fast — whether a text states its purpose, its fallback and its next step, read from grammatical markers apart from its subject |
+| `read_parts` | Fast — whether a text states its purpose, its fallback, its next step and its audience, read from grammatical markers apart from its subject |
 | `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 | `store_measure` | Fast — measure one prompt and keep it in a named thread of the server's measurement store (no text kept) |
 | `store_trajectory` | Fast — a kept thread's trajectory, as `read_trajectory` gives it, without re-reading the texts; no thread lists the threads |
@@ -312,6 +312,27 @@ r["fallback"]["stated"]    # False: nothing here depends on failure or silence
 To ask whether a text says what happens without an answer, take either part. On 40 held-out
 reports and requests, labelled before any marker ran, that agrees with the labels on 31 (0.28.0:
 23); it misses 6 of the 20 that say so and reports 3 that do not. It is experimental.
+
+`audience` (0.30.0) reads whether the text says who the piece it asks for is for: a named
+audience ("aimed at beginners"), a piece made for or addressed to someone ("a summary for the
+board", "a letter to my landlord", "a children's story"), or what the reader is like, knows or can
+do with it ("like I am five", "I am new to physics", "so that new staff can follow it"). People who
+are only the subject of a text are not its audience.
+
+```python
+from advanced_prompting_engine import read_parts
+
+r = read_parts("Write a summary of the outage for the board.")
+r["audience"]["stated"]    # True
+r["audience"]["markers"]   # [{"marker": "made for readers", "phrase": "summary of the outage for the board", "at": 8}]
+read_parts("Why do teenagers sleep late?")["audience"]["stated"]   # False: they are the subject
+```
+
+On 200 held-out first prompts from the public OpenAssistant (oasst1) set, labelled before the
+frozen markers were scored on them, 25 of which state an audience, it finds 14 of the 25 and
+reports 4 that are not there: a balanced accuracy of 0.77, against 0.59 for the hermeneutics face
+above its mean. It is experimental: an unmarked audience is often missed, so `stated: false` means
+"no marker found".
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
