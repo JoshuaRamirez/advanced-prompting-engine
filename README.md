@@ -302,6 +302,8 @@ course that goes on without the reader. The markers are a first-person or impers
 question, a quotation, an answer option and a refusal are not next steps.
 
 ```python
+from advanced_prompting_engine import read_parts
+
 r = read_parts("Both fixes are merged. I will confirm the figures at six.")
 r["next_step"]["stated"]   # True
 r["fallback"]["stated"]    # False: nothing here depends on failure or silence
