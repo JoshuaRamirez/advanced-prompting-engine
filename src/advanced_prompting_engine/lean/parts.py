@@ -1,7 +1,7 @@
-"""Parts: whether a text states its purpose and its fallback, apart from its subject.
+"""Parts: whether a text states its purpose, its fallback and its next step, apart from its subject.
 
-The twelve faces read what a text is about. Two things a well-formed request
-does are not subjects but acts, and a text about anything can do them or leave
+The twelve faces read what a text is about. Three things a well-formed request
+or report does are not subjects but acts, and a text about anything can do them or leave
 them out:
 
 - ``purpose``: the text says what it is for, the end for the sake of which it
@@ -22,8 +22,20 @@ them out:
   An exception ("unless
   critical") and a setting's described default ("off by default") are not
   fallbacks.
+- ``next_step``: the text commits its writer, or the work itself, to a course
+  that goes on without the reader: a first-person future ("I will confirm at
+  six"), a course already under way ("the build is running now", "stage 4
+  starting."), a scheduled one ("Tomorrow: deploy the fix", "it goes live with
+  the next release") or a queued one ("filed as a ticket"). A step that waits
+  on the reader ("if you agree, I will merge", "say yes and I will start"), one
+  inside a question, a quotation or an answer option, and a refusal ("I will
+  not touch it") are not next steps.
 
-Both are read from these markers alone, so a text's subject cannot move them:
+A fallback says what happens when something fails or is absent; a next step
+says what happens anyway. A reader who asks "what happens if I do not answer?"
+is served by either.
+
+All are read from these markers alone, so a text's subject cannot move them:
 an ask about deployment and an ask about grief that both say "otherwise I will
 wait" both state a fallback. The faces' reading is not changed.
 
@@ -112,8 +124,64 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("failure report", r"\b(?:anything|whatever)\s+(?:you|we|it|they|i)\s+(?:could not|couldn't|cannot|can't|did not|didn't)\b"),
 )
 
+_VERB_AHEAD = (
+    r"(?:go|run|start|begin|follow|finish|land|ship|continue|resume|return|retry|publish|deploy|close|expire|"
+    r"be (?:\w+ed|sent|built|done|rerun|run|shown|taken|made))"
+)
+_DAY = r"(?:tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|later today|this (?:morning|afternoon|evening))"
+
+NEXT_STEP_MARKERS: tuple[tuple[str, str], ...] = (
+    # "I will confirm at six", "we'll retry", "I am going to rerun it".
+    ("commitment", r"\b(?:i|we)(?:'ll| will| shall|'m going to| am going to|'re going to| are going to)\s+(?:(?:now|then|also|next)\s+)?(?!not\b|never\b|need\b|no\b)\w+"),
+    # The work's own future: "the site will go down when the tests finish".
+    ("commitment", rf"\b(?!what\b|which\b|who\b|i\b|we\b|you\b)\w+ will (?:then |now |also )?{_VERB_AHEAD}\b"),
+    ("under way", r"\b(?:is|are) (?:now|still|currently|already) (?:running|building|testing|working|waiting|being \w+ed)\b"),
+    ("under way", r"\b(?:is|are) (?:running|building|testing)(?: now)?(?=\s*(?:[.;,)\n]|$))"),
+    ("under way", r"\b(?:has|have) been (?:running|building|testing|working)\b"),
+    ("under way", r"\b(?:is|are) (?:under ?way|in progress|starting)\b"),
+    # "Stage 4 starting." as a clause of its own.
+    ("under way", r"\bstarting(?: now)?(?=\s*(?:[.;\n]|$))"),
+    ("scheduled", rf"(?:^|(?<=[.;\n])\s*)[*_-]*\s*(?:next|{_DAY})\s*[*_]*\s*:"),
+    ("scheduled", r"\b(?:goes|go) (?:live|out) (?:with|in|on|at|tomorrow|tonight|after|when|once)\b"),
+    ("scheduled", r"\bfollows? (?:after|in|at|once|when|tomorrow|tonight|next)\b"),
+    ("queued", r"\b(?:filed|queued|scheduled)\s+(?:as|for)\b|\b(?:queued|scheduled)\s+to\s+\w+"),
+)
+# A step that waits on the reader, or is only offered, is not a commitment.
+_ON_READER = re.compile(
+    r"\bif\b|\bunless\b|\b(?:once|when|after|as soon as|until|on|upon|with|without)\b[^.;:?!\n]{0,40}?\b(?:you|your)\b|"
+    r"\b(?:say|reply|answer|confirm|approve|tell me|let me know)\b[^.;?!\n]{0,40}?\band (?:i|we)\b",
+    re.IGNORECASE,
+)
+# "- yes: ...", "No, keep it ...", "later: I will do it myself": a line that offers an answer.
+_OPTION_LINE = re.compile(r"\s*(?:[-*]\s+)?(?:or\s+)?[\"'*]*(?:(?:yes|no|option \w+)\s*[:,]|(?:later|wait|hold|keep)\s*:)", re.IGNORECASE)
+# "No round is running", "what is running": nothing is said to go on.
+_DENIED = re.compile(r"\b(?:no|none|nothing|what|which|whether|not|never)\b[^,;:]{0,40}$", re.IGNORECASE)
+
 _PURPOSE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in PURPOSE_MARKERS)
 _FALLBACK = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in FALLBACK_MARKERS)
+_NEXT_STEP = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in NEXT_STEP_MARKERS)
+
+
+def _sentence(text: str, at: int) -> tuple[int, int]:
+    """The bounds of the sentence (or line) that holds offset ``at``."""
+    start = max(0, *(m.end() for m in re.finditer(r"[.;?!](?=\s)|\n", text[:at])), 0)
+    end = re.compile(r"[.;?!](?=\s|$)|\n").search(text, at)
+    return start, end.end() if end else len(text)
+
+
+def _own_step(text: str, at: int) -> bool:
+    """Whether the step at ``at`` is the writer's own, not offered, asked or quoted."""
+    start, end = _sentence(text, at)
+    sentence = text[start:end]
+    if sentence.rstrip().endswith("?") or _ON_READER.search(sentence):
+        return False
+    line = text[text.rfind("\n", 0, at) + 1 :]
+    if _OPTION_LINE.match(line):
+        return False
+    before = text[start:at]
+    if _DENIED.search(before):
+        return False
+    return before.count("[") <= before.count("]") and before.count('"') % 2 == 0
 
 
 def _find(text: str, markers) -> list[dict]:
@@ -125,15 +193,21 @@ def _find(text: str, markers) -> list[dict]:
     return found
 
 
+def _in_option_note(text: str, at: int) -> bool:
+    """Whether ``at`` is in the bracketed note of an answer option ("no: keep it [... until then]")."""
+    line = text[text.rfind("\n", 0, at) + 1 : at]
+    return bool(_OPTION_LINE.match(line)) and line.count("[") > line.count("]")
+
+
 def _part(text: str, markers) -> dict:
-    found = _find(text, markers)
+    found = [m for m in _find(text, markers) if not _in_option_note(text, m["at"])]
     return {"stated": bool(found), "markers": found}
 
 
 def read_parts(text: str) -> dict:
-    """Whether ``text`` states its purpose and its fallback, with the markers found.
+    """Whether ``text`` states its purpose, fallback and next step, with the markers found.
 
-    Returns ``purpose`` and ``fallback`` (each ``stated`` and ``markers``), a
+    Returns ``purpose``, ``fallback`` and ``next_step`` (each ``stated`` and ``markers``), a
     one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
     text that is not a string.
     """
@@ -141,19 +215,24 @@ def read_parts(text: str) -> dict:
         raise ValueError("text must be a string")
     purpose = _part(text, _PURPOSE)
     fallback = _part(text, _FALLBACK)
+    steps = [m for m in _find(text, _NEXT_STEP) if _own_step(text, m["at"])]
+    next_step = {"stated": bool(steps), "markers": steps}
     return {
         "engine": __version__,
         "purpose": purpose,
         "fallback": fallback,
-        "line": _line(purpose, fallback),
+        "next_step": next_step,
+        "line": _line(purpose, fallback, next_step),
     }
 
 
-def _line(purpose: dict, fallback: dict) -> str:
+def _line(purpose: dict, fallback: dict, next_step: dict) -> str:
     def say(name, part):
         if not part["stated"]:
             return f"{name}: not stated"
         first = part["markers"][0]
         return f'{name}: stated ("{first["phrase"]}")'
 
-    return f"{say('purpose', purpose)}; {say('fallback', fallback)}"
+    line = f"{say('purpose', purpose)}; {say('fallback', fallback)}"
+    # Named only when stated: most texts are requests, whose writer owes no next step.
+    return f"{line}; {say('next step', next_step)}" if next_step["stated"] else line
