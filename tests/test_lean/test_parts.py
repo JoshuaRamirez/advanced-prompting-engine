@@ -298,3 +298,41 @@ def test_a_number_a_must_or_a_not_in_the_subject_is_not_a_limit(text):
     r = read_parts(text)
     assert r["limits"] == {"stated": False, "markers": []}
     assert "limits" not in r["line"]
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("I have two dogs and a small flat. Which breed should I add?", "situation"),
+        ("My code fails with error 404. What should I check?", "situation"),
+        ("I'm giving a talk tomorrow. Suggest an opening.", "situation"),
+        ("Explain this function:\n```\nreturn a + b\n```", "material"),
+        ("Remove the duplicates from this list: apples, grapes, bananas, apples", "material"),
+        ("Given the numbers 3, 8 and 12, find the mean.", "material"),
+        ("The library is closed on Sundays. When should we return the books?", "background"),
+        ("Find a gift for a colleague. She is in her thirties and likes hiking.", "background"),
+    ],
+)
+def test_what_the_answer_is_to_work_from_is_context(text, kind):
+    r = read_parts(text)
+    assert kind in [m["marker"] for m in r["context"]["markers"]]
+    assert "context: stated" in r["line"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "How do I sort a list in Python?",
+        "What should I do if I have a cold?",
+        "I want to learn French. How should I begin?",
+        "I need a recipe for bread.",
+        "You are a pirate. Tell me about the sea.",
+        "Write a story about a baker. The baker is old and has a secret.",
+        "Write an essay on tides. The essay should be formal.",
+        "The library is closed on Sundays.",
+    ],
+)
+def test_a_bare_request_or_the_piece_s_own_contents_are_not_context(text):
+    r = read_parts(text)
+    assert r["context"] == {"stated": False, "markers": []}
+    assert "context" not in r["line"]

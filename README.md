@@ -101,7 +101,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
-| `read_parts` | Fast — whether a text states its purpose, its fallback, its next step, its audience and the limits it sets, read from grammatical markers apart from its subject |
+| `read_parts` | Fast — whether a text states its purpose, its fallback, its next step, its audience, the limits it sets and the context it supplies, read from grammatical markers apart from its subject |
 | `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 | `store_measure` | Fast — measure one prompt and keep it in a named thread of the server's measurement store (no text kept) |
 | `store_trajectory` | Fast — a kept thread's trajectory, as `read_trajectory` gives it, without re-reading the texts; no thread lists the threads |
@@ -352,6 +352,26 @@ markers were scored on them, 48 of which set a limit, it finds 23 of the 48 and 
 not there: a balanced accuracy of 0.71, against 0.53 for the hermeneutics face above its mean. It is
 experimental: about half of the limits are missed, so `stated: false` means "no marker found", and a
 form that is the subject ("center an element in an HTML table") is still read as a limit.
+
+`context` (0.32.0) reads whether the text supplies something that the answer is to work from: the
+writer's situation ("I have two dogs", "my code fails with error 404"), material ("this list: ...",
+pasted text, code) or a statement about the case laid down beside the request. A bare question, a
+wish that restates the request ("I want to learn French"), a role for the assistant and the contents
+of an invented piece ("Write a story. The hero is a baker.") are not context.
+
+```python
+from advanced_prompting_engine import read_parts
+
+r = read_parts("I have two dogs. The flat is small. Which breed should I add?")
+[m["marker"] for m in r["context"]["markers"]]   # ["situation", "background"]
+read_parts("How do I sort a list in Python?")["context"]["stated"]   # False: a bare question
+```
+
+On 200 held-out first prompts drawn at random from the public OpenAssistant oasst2 set, none of them
+in oasst1, labelled before the frozen markers were scored on them, 44 of which supply context, it
+finds 25 of the 44 and reports 10 that are not there: a balanced accuracy of 0.75, against 0.57 for
+the teleology face above its mean (the best face on the development set). The labels come from one
+reader, so their own error is not known. It is experimental: `stated: false` means "no marker found".
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 

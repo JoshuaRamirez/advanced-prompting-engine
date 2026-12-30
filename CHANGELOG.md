@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-30
+
+### Added
+
+- `read_parts` reads a sixth act, `context`: the text supplies something that the answer is to work
+  from. The markers are the writer's situation ("I have two dogs", "my code fails with error 404"),
+  material ("this list: ...", pasted text, code) and a statement about the case laid down beside
+  the request ("The library is closed on Sundays. When ..."). A bare question, a wish that restates
+  the request, a role for the assistant and the contents of an invented piece are not context.
+  `line` names it only when it is stated. On 200 held-out prompts drawn at random from the public
+  oasst2 set, none of them in oasst1, labelled before the frozen markers were scored on them, 44 of
+  which supply context, it finds 25 and reports 10 that are not there: balanced accuracy 0.75,
+  against 0.57 for the teleology face. The labels come from one reader. The part is experimental.
+
 ## [0.31.0] - 2026-12-30
 
 ### Added
