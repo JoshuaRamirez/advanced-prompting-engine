@@ -1,6 +1,6 @@
-"""Parts: whether a text states its purpose, fallback, next step and audience, apart from its subject.
+"""Parts: whether a text states its purpose, fallback, next step, audience and limits, apart from its subject.
 
-The twelve faces read what a text is about. Four things a well-formed request
+The twelve faces read what a text is about. Five things a well-formed request
 or report does are not subjects but acts, and a text about anything can do them or leave
 them out:
 
@@ -38,6 +38,13 @@ them out:
   staff can follow it"). People who are only the subject ("why do teenagers
   sleep late") or the users of something that is not read, heard or shown ("a
   dog for someone who works") are not an audience.
+- ``limits``: the text sets a bound that the answer, or the piece it asks for,
+  must stay inside: an amount ("in 200 words", "keep it short", "five ideas"),
+  a form ("as a table", "in bullet points", "answer yes or no"), an exclusion
+  ("do not use jargon", "without spoilers") or a requirement ("it must rhyme",
+  "make sure that every line ends in a question"). A number, a "must" or a
+  "do not" that belongs to the subject ("why do cats not like water", "what
+  must a pilot know") is not a limit.
 
 A fallback says what happens when something fails or is absent; a next step
 says what happens anyway. A reader who asks "what happens if I do not answer?"
@@ -191,6 +198,72 @@ AUDIENCE_MARKERS: tuple[tuple[str, str], ...] = (
     ("reader outcome", rf"\bso (?:that )?(?:{_WHOM}|he|she|they) (?:can|could|will|would) (?:\w+ )?(?:read|understand|follow|see|decide|learn)\b"),
 )
 
+_NUMBER = (
+    r"(?:\d[\d,]*(?:\s*(?:-|–|to|or)\s*\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|"
+    r"thirty|fifty|a hundred|a single|a couple of|a few)"
+)
+_UNIT = r"(?:words?|characters?|letters?|sentences?|paragraphs?|lines?|pages?|bullets?(?: points?)?|stanzas?|verses?|tokens?|syllables?|tweets?)"
+_BOUND = r"(?:at most|at least|no more than|no longer than|not more than|not longer than|no less than|no fewer than|less than|fewer than|more than|under|up to|maximum(?: of)?|max|minimum(?: of)?|exactly|only|within|about|around|approximately|roughly)"
+# What is asked for by the item: "give me five ideas", "list 10 reasons".
+_ASK = r"(?:give|list|name|write|suggest|provide|generate|create|find|recommend|propose|tell|show|make|come up with|think of|share|offer|describe|brainstorm|produce|explain|summari[sz]e|retrieve|want|need)"
+_FORM = (
+    r"(?:(?:markdown |html |numbered |bulleted |bullet[- ]point(?:ed)? |two-column |comparison |short |simple )*"
+    r"(?:table|lists?|bullets?|bullet[- ]points?|json|yaml|xml|csv|markdown|latex|haikus?|sonnets?|limericks?|rhymes?|"
+    r"poem|dialogue|outline|essay|email|letter|tweet|code block|q&a|steps))"
+)
+# Orders to the assistant about its answer.
+_DO = (
+    r"(?:use|using|include|including|mention|mentioning|add|adding|write|writing|give|giving|explain|explaining|repeat|repeating|"
+    r"say|saying|refer|referring|make|making|tell|telling|provide|providing|list|listing|answer|answering|respond|responding|"
+    r"reply|replying|show|showing|assume|assuming|suggest|suggesting|output|return|start|end|exceed|exceeding|forget|"
+    r"ask|asking|break|change|changing|describe|describing|reveal|revealing|talk|talking|be|go)"
+)
+
+LIMIT_MARKERS: tuple[tuple[str, str], ...] = (
+    # "in 200 words", "at most three paragraphs", "a 10-line poem".
+    ("amount", rf"\b(?:in|{_BOUND})\s+(?:{_BOUND}\s+)?{_NUMBER}(?:\s+\w+)?\s+{_UNIT}\b"),
+    ("amount", rf"\b{_NUMBER}[- ]{_UNIT}(?:[- ]long)?\b(?=\s+(?:\w+\s+)?(?:{_PIECE})\b)"),
+    ("amount", rf"\b{_NUMBER}\s+{_UNIT}\s+(?:or less|or fewer|long|max(?:imum)?|minimum|each|at most|in length)\b"),
+    ("amount", rf"(?:^|(?<=[.;:!?,\n])\s*|\b(?:please|you|and|then|i) ){_ASK}\s+(?:me\s+|us\s+)?(?:(?:a list of|the|my|some|top|up to|at least|at most|exactly|about|only|just)\s+)*(?!one\b){_NUMBER}\s+(?!of (?!the\b))\w+"),
+    ("amount", rf"\blists? of (?:(?:the|top|at least|at most|exactly|about) )*{_NUMBER}\b"),
+    # "write a short story"; a short story the writer is planning is the subject.
+    ("amount", rf"\b{_ASK}\b[^.;:?!\n]{{0,40}}?\b(?:an?|some|the|very) (?:very )?(?:short|brief|concise|quick|one-\w+) (?!attention\b|term\b|time\b)\w+"),
+    ("amount", rf"\b(?:in|with|as) (?:an? )?(?:very )?(?:short|brief|concise|quick) {_PIECE}\b"),
+    ("amount", r"\b(?:please |can you |could you |^)(?:briefly|concisely|succinctly)\b"),
+    ("amount", r"\bin (?:great |more |full |some )?details?\b|\bdetailed (?:answer|response|explanation)\b"),
+    ("amount", rf"\bin (?:{_BOUND} )?{_NUMBER} (?:steps?|parts?|columns?)(?: or (?:less|fewer))?\b(?=\s*(?:[.;!\n]|$))"),
+    ("amount", rf"\btakes? (?:{_BOUND} )?(?:an?|{_NUMBER}) (?:minutes?|hours?|days?)\b|\b(?:under|less than|no more than|up to|below) (?:[$€£]\s?\d|\d+ ?(?:dollars|euros|pounds|usd|eur))"),
+    ("amount", r"\b(?:keep|make) (?:it|this|them|your \w+|the \w+) (?:\w+ )?(?:short|brief|concise|simple|succinct|long|to)\b"),
+    ("amount", r"\b(?:be|very|answer|respond|explain|summari[sz]e)(?: \w+){0,2} (?:brief|briefly|concise|concisely|succinct|succinctly)\b|\bin (?:short|brief|a nutshell|a few (?:words|sentences|lines|paragraphs))\b"),
+    ("amount", rf"\b(?:with|has|have|of) (?:at least|at most|exactly|no more than|up to|a (?:maximum|minimum|length) of) {_NUMBER}\b"),
+    # The shape of the answer.
+    ("form", rf"\b(?:as|in|into|using|with)\s+(?:the form of\s+|the format of\s+|the style of\s+)?(?:an?\s+)?{_FORM}(?:\s+(?:format|form))?\b"),
+    ("form", r"\bstep[- ]by[- ]step\b"),
+    ("form", r"\b(?:in|use|using|with) (?:the )?(?:following |this )(?:\w+ )?(?:format|structure|template|form|style)\b|\bformat(?:ted)? (?:it|this|them|the \w+|your \w+) (?:as|in|like|with)\b"),
+    ("form", r"\b(?:answer|respond|reply)(?: \w+){0,2} (?:with|yes or no|only|in)\b"),
+    ("form", r"\bin (?:very )?(?:plain|simple|easy|layman'?s?),? (?:\w+ )?(?:language|terms|words|english)\b"),
+    ("form", r"\bin the (?:writing )?(?:style|manner|voice) of\b|\bin (?:an? )?[\w-]+(?:['’]s)? style\b"),
+    ("form", r"\bin (?:the )?(?:first|second|third|last) (?:column|paragraph|line|section|sentence)\b"),
+    ("form", r"\bin (?:\w+ )?(?:alphabetical|chronological|ascending|descending|reverse|random) order\b|\b(?:ordered|sorted|sort (?:it|them|the \w+)|grouped) by\b"),
+    # What the answer must leave out.
+    ("exclusion", rf"(?:^|(?<=[.;:!?,(\n])\s*|\b(?:please|but|and|also|so) )(?:do not|don['’]?t|never|avoid)\s+(?:\w+ly\s+)?{_DO}\b"),
+    ("exclusion", r"(?:^|(?<=[.;:!?,(\n])\s*|\b(?:please|but|and) )avoid\b"),
+    ("exclusion", r"\bwithout (?:using|mentioning|including|repeating|explaining|giving|revealing|any (?:explanation|comments?|jargon|spoilers|code))\b"),
+    ("exclusion", r"(?:^|(?<=[.;:!?,(\n])\s*|\b(?:and|but|with) )no (?:more than|jargon|spoilers|explanations?|code|comments|emojis?|markdown|other|need to explain)\b"),
+    # What the answer must hold.
+    ("requirement", r"(?<!\bi )(?<!\bto )(?:\bmake sure|\bbe sure|\bensure)(?: that)?\s+(?:to|it|the|you|each|every|all|that|your|they|there)\b"),
+    ("requirement", rf"\b(?:it|they|the (?:\w+ )?{_PIECE}|the answer|the response|each \w+|every \w+)\s+(?:must|should|has to|have to|needs to|need to)\b"),
+    ("requirement", r"\byou must\b|\bthe \w+ (?:must|should) (?:be|have|not|only|include|contain|use|start|end)\b(?=[^?\n]*(?:[.!\n]|$))"),
+    ("requirement", r"\bi (?:do not|don['’]?t) want (?!to know\b)\w+|\btake into account\b"),
+    ("requirement", r"\b(?:please |and |also )(?:provide|give|add|show)(?: me)? (?:some |an? |\w+ )?(?:examples?|sources|references|citations|links)\b"),
+    ("requirement", r"(?:^|(?<=[.;:!?,(\n])\s*|\b(?:please|and|also) )(?:only )?(?:include|use only|only use|mention|cite)\b"),
+    ("requirement", rf"\b(?:{_PIECE}|recipes?|function|program|script|code|plan|response|answer|list)\s+(?:that|which)\s+(?:only )?(?:includes?|contains?|uses?|has|mentions?|starts?|ends?|rhymes?)\b"),
+    ("requirement", r"\b(?:and|also|please|to) (?:state|say|mention|note) that\b"),
+    ("requirement", r"\b(?:and|also|please|you) includ(?:e|ing)\b"),
+    # The writer's own means bound what may be suggested: "the only tool I have is a ruler".
+    ("requirement", r"\bthe only \w+ (?:that )?i (?:have|own|can use)\b|(?<!\bif )\bi (?:also )?(?:only have|can only use)\b|\bwith only\b"),
+)
+
 _VERB_AHEAD = (
     r"(?:go|run|start|begin|follow|finish|land|ship|continue|resume|return|retry|publish|deploy|close|expire|"
     r"be (?:\w+ed|sent|built|done|rerun|run|shown|taken|made))"
@@ -233,6 +306,7 @@ _DENIED = re.compile(r"\b(?:no|none|nothing|what|which|whether|not|never)\b[^,;:
 _PURPOSE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in PURPOSE_MARKERS)
 _FALLBACK = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in FALLBACK_MARKERS)
 _AUDIENCE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in AUDIENCE_MARKERS)
+_LIMITS = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in LIMIT_MARKERS)
 _NEXT_STEP = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in NEXT_STEP_MARKERS)
 
 
@@ -283,10 +357,10 @@ def _part(text: str, markers) -> dict:
 
 
 def read_parts(text: str) -> dict:
-    """Whether ``text`` states its purpose, fallback, next step and audience, with the markers found.
+    """Whether ``text`` states its purpose, fallback, next step, audience and limits, with the markers found.
 
-    Returns ``purpose``, ``fallback``, ``next_step`` and ``audience`` (each ``stated`` and ``markers``), a
-    one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
+    Returns ``purpose``, ``fallback``, ``next_step``, ``audience`` and ``limits`` (each ``stated`` and
+    ``markers``), a one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
     text that is not a string.
     """
     if not isinstance(text, str):
@@ -296,17 +370,19 @@ def read_parts(text: str) -> dict:
     steps = [m for m in _find(text, _NEXT_STEP) if _own_step(text, m["at"])]
     next_step = {"stated": bool(steps), "markers": steps}
     audience = _part(text, _AUDIENCE)
+    limits = _part(text, _LIMITS)
     return {
         "engine": __version__,
         "purpose": purpose,
         "fallback": fallback,
         "next_step": next_step,
         "audience": audience,
-        "line": _line(purpose, fallback, next_step, audience),
+        "limits": limits,
+        "line": _line(purpose, fallback, next_step, audience, limits),
     }
 
 
-def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict) -> str:
+def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits: dict) -> str:
     def say(name, part):
         if not part["stated"]:
             return f"{name}: not stated"
@@ -315,7 +391,7 @@ def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict) -> str
 
     line = f"{say('purpose', purpose)}; {say('fallback', fallback)}"
     # Named only when stated: most requests owe no next step, and many are for the reader alone.
-    for name, part in (("next step", next_step), ("audience", audience)):
+    for name, part in (("next step", next_step), ("audience", audience), ("limits", limits)):
         if part["stated"]:
             line = f"{line}; {say(name, part)}"
     return line

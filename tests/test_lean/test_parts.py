@@ -260,3 +260,41 @@ def test_people_as_subject_or_user_are_not_an_audience(text):
     r = read_parts(text)
     assert r["audience"] == {"stated": False, "markers": []}
     assert "audience" not in r["line"]
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("Explain tides in 200 words.", "amount"),
+        ("Give me five ideas for a garden.", "amount"),
+        ("Write a short story about a lighthouse.", "amount"),
+        ("Compare the two engines in a table.", "form"),
+        ("Tell me step by step how to bake bread.", "form"),
+        ("Describe the plot. Do not mention the ending.", "exclusion"),
+        ("Sort the list without using a loop.", "exclusion"),
+        ("Write a poem about rain. It must rhyme.", "requirement"),
+        ("Write a verse and make sure that every line ends in a question.", "requirement"),
+        ("Identify this bolt. The only tool I have is a ruler.", "requirement"),
+    ],
+)
+def test_a_bound_on_the_answer_is_a_limit(text, kind):
+    r = read_parts(text)
+    assert kind in [m["marker"] for m in r["limits"]["markers"]]
+    assert "limits: stated" in r["line"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Why do cats not like water?",
+        "What must a pilot know?",
+        "Write a poem about rain.",
+        "I have 3 children and a dog. Where should we go?",
+        "I am planning a short story. Is the setting plausible?",
+        "Write a script that deletes files older than 30 days.",
+    ],
+)
+def test_a_number_a_must_or_a_not_in_the_subject_is_not_a_limit(text):
+    r = read_parts(text)
+    assert r["limits"] == {"stated": False, "markers": []}
+    assert "limits" not in r["line"]

@@ -101,7 +101,7 @@ Read the scores as the engine computes them, not as amounts:
 | `read_lean` | Fast — one-line reading of the dimensions a prompt leans on and neglects, raw and expanded with its context |
 | `read_drift` | Fast — how far a piece of writing has drifted from its brief, and which dimensions it dropped or added |
 | `read_readout` | Fast — a prompt's lean with each face's stance, how focused it is, and the foundations it is missing |
-| `read_parts` | Fast — whether a text states its purpose, its fallback, its next step and its audience, read from grammatical markers apart from its subject |
+| `read_parts` | Fast — whether a text states its purpose, its fallback, its next step, its audience and the limits it sets, read from grammatical markers apart from its subject |
 | `read_trajectory` | Fast — a thread of prompts in order: its signature, each step's drift from the thread before it, and the faces rising and falling |
 | `store_measure` | Fast — measure one prompt and keep it in a named thread of the server's measurement store (no text kept) |
 | `store_trajectory` | Fast — a kept thread's trajectory, as `read_trajectory` gives it, without re-reading the texts; no thread lists the threads |
@@ -333,6 +333,25 @@ frozen markers were scored on them, 25 of which state an audience, it finds 14 o
 reports 4 that are not there: a balanced accuracy of 0.77, against 0.59 for the hermeneutics face
 above its mean. It is experimental: an unmarked audience is often missed, so `stated: false` means
 "no marker found".
+
+`limits` (0.31.0) reads whether the text sets a bound that the answer must stay inside: an amount
+("in 200 words", "give me five ideas"), a form ("as a table", "step by step"), an exclusion ("do not
+use jargon") or a requirement ("it must rhyme"). A number, a "must" or a "do not" that belongs to the
+subject is not a limit.
+
+```python
+from advanced_prompting_engine import read_parts
+
+r = read_parts("Explain tides in 200 words. Do not use jargon.")
+[m["marker"] for m in r["limits"]["markers"]]   # ["amount", "exclusion"]
+read_parts("Why do cats not like water?")["limits"]["stated"]   # False: it belongs to the subject
+```
+
+On 160 held-out first prompts drawn at random from the same public set, labelled before the frozen
+markers were scored on them, 48 of which set a limit, it finds 23 of the 48 and reports 6 that are
+not there: a balanced accuracy of 0.71, against 0.53 for the hermeneutics face above its mean. It is
+experimental: about half of the limits are missed, so `stated: false` means "no marker found", and a
+form that is the subject ("center an element in an HTML table") is still read as a limit.
 
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
