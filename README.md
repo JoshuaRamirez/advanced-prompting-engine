@@ -353,6 +353,26 @@ not there: a balanced accuracy of 0.71, against 0.53 for the hermeneutics face a
 experimental: about half of the limits are missed, so `stated: false` means "no marker found", and a
 form that is the subject ("center an element in an HTML table") is still read as a limit.
 
+`context` (0.32.0) reads whether the text supplies something that the answer is to work from: the
+writer's situation ("I have two dogs", "my code fails with error 404"), material ("this list: ...",
+pasted text, code) or a statement about the case laid down beside the request. A bare question, a
+wish that restates the request ("I want to learn French"), a role for the assistant and the contents
+of an invented piece ("Write a story. The hero is a baker.") are not context.
+
+```python
+from advanced_prompting_engine import read_parts
+
+r = read_parts("I have two dogs. The flat is small. Which breed should I add?")
+[m["marker"] for m in r["context"]["markers"]]   # ["situation", "background"]
+read_parts("How do I sort a list in Python?")["context"]["stated"]   # False: a bare question
+```
+
+On 200 held-out first prompts drawn at random from the public OpenAssistant oasst2 set, none of them
+in oasst1, labelled before the frozen markers were scored on them, 44 of which supply context, it
+finds 25 of the 44 and reports 10 that are not there: a balanced accuracy of 0.75, against 0.57 for
+the teleology face above its mean (the best face on the development set). The labels come from one
+reader, so their own error is not known. It is experimental: `stated: false` means "no marker found".
+
 ## Trajectory: measuring a thread of prompts (0.15.0)
 
 `read_trajectory(texts)` reads a list of texts in the order they were written (one
