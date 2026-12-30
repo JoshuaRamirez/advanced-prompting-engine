@@ -1,6 +1,6 @@
-"""Parts: whether a text states its purpose, fallback, next step, audience and limits, apart from its subject.
+"""Parts: whether a text states its purpose, fallback, next step, audience, limits and context, apart from its subject.
 
-The twelve faces read what a text is about. Five things a well-formed request
+The twelve faces read what a text is about. Six things a well-formed request
 or report does are not subjects but acts, and a text about anything can do them or leave
 them out:
 
@@ -45,6 +45,13 @@ them out:
   "make sure that every line ends in a question"). A number, a "must" or a
   "do not" that belongs to the subject ("why do cats not like water", "what
   must a pilot know") is not a limit.
+- ``context``: the text supplies something that the answer is to work from: the
+  writer's situation ("I have two dogs", "my code fails with error 404"),
+  material ("this list: ...", pasted text, code), or a statement about the case
+  laid down beside the request ("The library is closed on Sundays. When ...").
+  A bare question, a wish that restates the request ("I want to learn
+  French"), a role for the assistant and the contents of an invented piece
+  ("Write a story. The hero is a baker.") are not context.
 
 A fallback says what happens when something fails or is absent; a next step
 says what happens anyway. A reader who asks "what happens if I do not answer?"
@@ -264,6 +271,52 @@ LIMIT_MARKERS: tuple[tuple[str, str], ...] = (
     ("requirement", r"\bthe only \w+ (?:that )?i (?:have|own|can use)\b|(?<!\bif )\bi (?:also )?(?:only have|can only use)\b|\bwith only\b"),
 )
 
+# A clause of its own, not a question or a condition: "I have two dogs", not "if I have", "do I have", "that I have".
+_CLAUSE = (
+    r"(?:^|(?<=[.;:!?,(\n])\s*|(?<=[.;:!?,(\n]) ?[*_-]+\s*|\b(?:and|but|because|since|so|as|hi|hello|hey|currently|now|today|yesterday|recently|lately|also|"
+    r"given that|while|although|though) )"
+)
+# What only restates the request: "I want to", "I need a recipe", "I am looking for", "I have a question".
+_REQUESTING = (
+    r"(?:am |['’]m )?(?:just |really |also |only |now |currently |very |a bit |a little )*(?:want(?:ed|ing)?|wants|need(?:ed|ing)?|(?:woul|['’])d (?:like|love|appreciate|want|prefer|be)|wish|hope|hoping|"
+    r"looking (?:for|to)|look(?:ing)? forward|trying to (?:find|understand|figure|learn|decide)|seeking|searching for|wondering|wonder|curious|interested|asking|ask|"
+    r"sure|unsure|think|believe|feel like|guess|mean|love you|hate you|thank|appreciate|will (?:give|provide|send|ask|tell|write|type)|(?:have|['’]ve|got|have got) (?:a|some|an|one|this) (?:\w+ )?(?:questions?|request|idea)|"
+    r"(?:do not|don['’]?t) (?:want|need|understand|know (?:how|what|why|where|if|whether)|think|care)|can|could|should|may|might|must|would|shall|was wondering|['’]ll|will)\b"
+)
+_MATERIAL = (
+    r"(?:text|passage|paragraph|sentences?|article|essay|e-?mail|message|letter|code|snippet|function|script|program|json|yaml|csv|xml|html|sql|data(?:set)?|table|list|"
+    r"numbers|words|lyrics|poem|story|excerpt|quote|statement|conversation|transcript|dialogue|review|abstract|log|error|output|input|example|problem|question|scenario|"
+    r"information|facts|context|details|instructions|equation|recipe|ingredients|notes|draft|resume|options|items|description|schema|riddle|puzzle|prompt)"
+)
+
+CONTEXT_MARKERS: tuple[tuple[str, str], ...] = (
+    # The writer's own circumstances: "I have two dogs", "we are a team of five", "I'm giving a talk tomorrow".
+    ("situation", rf"{_CLAUSE}(?:i|we)(?: (?:just|also|only|already|currently|recently|often|always|usually|never|still|now|sometimes))?(?: |(?=['’]))(?!{_REQUESTING})(?:am|are|was|were|have|had|['’](?:m|re|ve|d)|live|work|own|run|got|get|keep|use|study|play|cannot|can['’]?t|do not|don['’]?t|did not|didn['’]?t|haven['’]?t|\w+ed|bought|made|built|wrote|found|lost|left|took|began|read|went|came|thought|met|spent|grew|know|make|teach|suffer|feel|see|keep|like|love|hate)\b"),
+    # "My code fails", "our landlord has refused", as a statement.
+    ("situation", rf"{_CLAUSE}(?:my|our) (?!(?:first|next|question|request|goal|aim)\b)(?:[\w'’-]+ ){{1,4}}?(?:is|are|was|were|has|have|had|does|do|did|keeps?|needs?|wants?|says?|said|likes?|loves?|hates?|won['’]?t|can['’]?t|cannot|doesn['’]?t|don['’]?t|\w+ed|fails|asks|thinks|works|lives|gets|got|went|came|told|gave|looks)\b"),
+    # Material given: pasted text after a colon, code, "here is my essay", "given the numbers 3, 8".
+    ("material", r"```"),
+    ("material", rf"\bhere(?:['’]s| is| are)\b[^.;?!\n]{{0,60}}?\b{_MATERIAL}\b"),
+    ("material", rf"\b(?:following|this|these|below)\s+(?:[\w-]+\s+){{0,3}}?{_MATERIAL}\b[^.?!\n]{{0,60}}?:\s*\S+(?:\s+\S+){{2}}"),
+    # A list of points after a colon is mostly what the answer must do, so only running text counts.
+    ("material", r":[ \t*_]*\n+(?!\s*(?:[-*•]|\d+[.)]))(?:\s*\S+){12}"),
+    ("material", r":\s*[\"“][^\"”\n]{12,}[\"”]"),
+    ("material", r"[\"“][^\"”\n]{70,}[\"”]"),
+    ("material", r"(?:^|(?<=[.;:!?,\n])\s*)(?:given|consider)\s+(?:that|the|a|an|this|these|two|three|\w+ =)\b"),
+    ("material", rf"(?:^|\n)\s*(?:[*_#-]\s*)*(?:{_MATERIAL}|background|q|a|user)\s*[*_]*\s*:\s*\S+(?:\s+\S+){{2}}"),
+    ("material", r"[\[{(]\s*[\"']?[\w.]+[\"']?(?:\s*[,:]\s*[\"']?[\w.]+[\"']?){3,}\s*[\]})]"),
+    ("material", r"\b(?:def|function|class|public|void|int|const|var|let) \w+\s*[({=]|\bSELECT\b.+\bFROM\b|#include"),
+)
+# A statement about the case, beside the request: "The library is closed on Sundays."
+_STATEMENT = re.compile(
+    r"(?!(?i:what|who|whom|whose|which|when|where|why|how|is|are|was|were|do|does|did|can|could|will|would|should|shall|may|might|has|have|had|am|"
+    r"please|you|your|i|i['’]\w+|ideally|want|assume|it should|it must|this should|the (?:\w+ ){1,3}?(?:should|must|shall|needs?|has to|have to|will)|each|every|make|also|then|let|thank|thanks|there is no (?:right|wrong)|"
+    r"if|imagine|act|pretend|suppose)\b)"
+    r"(?:the|a|an|this|that|these|those|there|he|she|they|it|some|many|most|one|two|three|in|on|at|after|during|since|[A-Z][\w'’-]*|[\w'’-]+s)\b"
+    r"[^?!\n]*?\s(?:is|are|was|were|has|have|had|does|did|became|said|says|claims?|states?|costs?|contains?|takes?|gives?|gets?|goes|went|picks?|buys?|sells?|lives?|left|made|wants?|knows?|works?|started|begins?)\b"
+    r"[^?!\n]*$",
+)
+
 _VERB_AHEAD = (
     r"(?:go|run|start|begin|follow|finish|land|ship|continue|resume|return|retry|publish|deploy|close|expire|"
     r"be (?:\w+ed|sent|built|done|rerun|run|shown|taken|made))"
@@ -307,6 +360,7 @@ _PURPOSE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in PURPOSE_MAR
 _FALLBACK = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in FALLBACK_MARKERS)
 _AUDIENCE = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in AUDIENCE_MARKERS)
 _LIMITS = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in LIMIT_MARKERS)
+_CONTEXT = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in CONTEXT_MARKERS)
 _NEXT_STEP = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in NEXT_STEP_MARKERS)
 
 
@@ -341,6 +395,37 @@ def _find(text: str, markers) -> list[dict]:
     return found
 
 
+_REQUEST_VERB = re.compile(
+    r"(?:write|create|give|tell|explain|describe|list|make|generate|provide|show|help|summari[sz]e|find|compare|name|design|suggest|"
+    r"translate|rewrite|compose|draft|identify|discuss|define|use|include|add|answer|respond|reply|do|don['’]?t|build|implement|calculate|solve)\b",
+    re.IGNORECASE,
+)
+
+
+# A piece whose own contents the sentences after the request describe: "Write a story. The hero is a baker."
+_INVENTED = re.compile(
+    r"\b(?:write|create|generate|compose|make|draft|tell|imagine)\b[^.?!\n]*?\b(?:story|stories|tale|poem|script|scene|dialogue|conversation|play|sketch|novel|song|lyrics|"
+    r"screenplay|character|game|fan ?fiction|joke|haiku|sonnet|limerick|adventure)\b",
+    re.IGNORECASE,
+)
+_ORDER = re.compile(r"\b(?:should|must|shall|needs? to|has to|have to|your task|you)\b", re.IGNORECASE)
+
+
+def _background(text: str) -> list[dict]:
+    """The statements that are laid down beside a request, each as a marker."""
+    found, asks, invented = [], False, False
+    for m in re.finditer(r"[^.?!\n]+(?:\.(?=\S)[^.?!\n]*)*[.?!]*", text):
+        body = m.group(0).strip(" \t*_#>-\"'")
+        if not body:
+            continue
+        invented = invented or bool(_INVENTED.search(body))
+        if body.endswith("?") or _REQUEST_VERB.match(body) or re.search(r"\b(?:please|can you|could you|i (?:want|need|would like))\b", body, re.I):
+            asks = True
+        elif body.endswith(".") and len(body.split()) >= 4 and not invented and not _ORDER.search(body) and _STATEMENT.match(body):
+            found.append({"marker": "background", "phrase": body, "at": m.start() + m.group(0).index(body)})
+    return found if asks else []
+
+
 def _in_option_note(text: str, at: int) -> bool:
     """Whether ``at`` is in the bracketed note that follows an answer option ("keep it [... until then]").
 
@@ -357,10 +442,10 @@ def _part(text: str, markers) -> dict:
 
 
 def read_parts(text: str) -> dict:
-    """Whether ``text`` states its purpose, fallback, next step, audience and limits, with the markers found.
+    """Whether ``text`` states its purpose, fallback, next step, audience, limits and context, with the markers found.
 
-    Returns ``purpose``, ``fallback``, ``next_step``, ``audience`` and ``limits`` (each ``stated`` and
-    ``markers``), a one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
+    Returns ``purpose``, ``fallback``, ``next_step``, ``audience``, ``limits`` and ``context`` (each
+    ``stated`` and ``markers``), a one-line ``line``, and the ``engine`` version. Raises ``ValueError`` on a
     text that is not a string.
     """
     if not isinstance(text, str):
@@ -371,6 +456,9 @@ def read_parts(text: str) -> dict:
     next_step = {"stated": bool(steps), "markers": steps}
     audience = _part(text, _AUDIENCE)
     limits = _part(text, _LIMITS)
+    given = [m for m in _find(text, _CONTEXT) + _background(text) if not _in_option_note(text, m["at"])]
+    given.sort(key=lambda m: m["at"])
+    context = {"stated": bool(given), "markers": given}
     return {
         "engine": __version__,
         "purpose": purpose,
@@ -378,11 +466,12 @@ def read_parts(text: str) -> dict:
         "next_step": next_step,
         "audience": audience,
         "limits": limits,
-        "line": _line(purpose, fallback, next_step, audience, limits),
+        "context": context,
+        "line": _line(purpose, fallback, next_step, audience, limits, context),
     }
 
 
-def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits: dict) -> str:
+def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits: dict, context: dict) -> str:
     def say(name, part):
         if not part["stated"]:
             return f"{name}: not stated"
@@ -391,7 +480,7 @@ def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits
 
     line = f"{say('purpose', purpose)}; {say('fallback', fallback)}"
     # Named only when stated: most requests owe no next step, and many are for the reader alone.
-    for name, part in (("next step", next_step), ("audience", audience), ("limits", limits)):
+    for name, part in (("next step", next_step), ("audience", audience), ("limits", limits), ("context", context)):
         if part["stated"]:
             line = f"{line}; {say(name, part)}"
     return line
