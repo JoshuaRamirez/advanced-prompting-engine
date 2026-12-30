@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-12-30
+
+### Added
+
+- `read_parts` reads a fifth act, `limits`: the text sets a bound that the answer, or the piece it
+  asks for, must stay inside. The markers are an amount ("in 200 words", "give me five ideas"), a
+  form ("as a table", "step by step"), an exclusion ("do not use jargon") and a requirement ("it
+  must rhyme", "make sure that every line ends in a question"). A number, a "must" or a "do not"
+  that belongs to the subject is not a limit. `line` names it only when it is stated. On 160
+  held-out prompts drawn at random from the public oasst1 set, labelled before the frozen markers
+  were scored on them, 48 of which set a limit, it finds 23 and reports 6 that are not there:
+  balanced accuracy 0.71, against 0.53 for the hermeneutics face. The part is experimental. Known
+  fault: a form that is the subject ("center an element in an HTML table") is read as a limit.
+
 ## [0.30.0] - 2026-12-29
 
 ### Added
