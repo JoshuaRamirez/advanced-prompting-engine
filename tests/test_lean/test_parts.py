@@ -1,5 +1,7 @@
 """read_parts: purpose and fallback read apart from the text's subject."""
 
+import time
+
 import pytest
 
 from advanced_prompting_engine import read_parts
@@ -378,3 +380,28 @@ def test_what_follows_without_an_answer_is_read(text):
 )
 def test_an_offered_answer_a_quotation_or_a_question_is_not_what_follows(text):
     assert not _says_what_happens(text)
+
+
+@pytest.mark.parametrize("blank", ["\n" * 400, " " * 6000, " \n\t" * 2000])
+def test_a_long_run_of_blank_space_is_read_quickly(blank):
+    text = f"The pump failed.{blank}Restart it so that it runs. If not, I will call."
+    started = time.perf_counter()
+    r = read_parts(text)
+    assert time.perf_counter() - started < 1
+    assert r["purpose"]["stated"] and r["fallback"]["stated"]
+
+
+def test_offsets_count_in_the_text_as_given_after_blank_runs():
+    text = "So that it loads,\n\n\nrestart it." + "\n" * 50 + "If not, wait." + " " * 40 + "Meanwhile, rest."
+    r = read_parts(text)
+    found = r["purpose"]["markers"] + r["fallback"]["markers"]
+    assert {"So that", "If not", "Meanwhile"} <= {m["phrase"] for m in found}
+    for m in found:
+        assert text[m["at"] :].lstrip().startswith(m["phrase"]), m
+
+
+def test_a_phrase_that_spans_a_blank_run_is_returned_as_written():
+    text = "Use this table:\n\n" + " " * 14 + "north south\n" + " " * 14 + "3 4"
+    found = read_parts(text)["context"]["markers"]
+    assert any(" " * 14 in m["phrase"] for m in found), found
+    assert all(m["phrase"] in text for m in found)

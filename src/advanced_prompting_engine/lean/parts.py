@@ -69,6 +69,7 @@ was judged stated. English only.
 from __future__ import annotations
 
 import re
+from bisect import bisect_right
 
 from advanced_prompting_engine import __version__
 
@@ -467,6 +468,43 @@ def _in_option_note(text: str, at: int) -> bool:
     return opened > line.rfind("]") and bool(line[:opened].strip())
 
 
+# Many markers begin "at the start of a line, after any blank space", and a pattern tries that anew from every
+# blank character of a run. Runs are therefore shortened before matching: 2,000 blank lines took minutes.
+_BLANK_RUN = re.compile(r"\s{9,}")
+
+
+def _shorten_blank_runs(text: str) -> tuple[str, list[tuple[int, int]]]:
+    """``text`` with each long run of blank space cut to at most nine characters, and where characters were cut.
+
+    The cuts are ``(offset in the shortened text, characters cut before it)``. A run that holds a line break keeps one.
+    """
+    pieces, cuts, done, length, cut = [], [], 0, 0, 0
+    for m in _BLANK_RUN.finditer(text):
+        run = m.group(0)
+        kept = run[:4] + ("\n" if "\n" in run[4:-4] else "") + run[-4:]
+        pieces += [text[done : m.start()], kept]
+        length += m.start() - done + len(kept)
+        cut += len(run) - len(kept)
+        cuts.append((length - 4, cut))
+        done = m.end()
+    return "".join([*pieces, text[done:]]), cuts
+
+
+def _restore(part: dict, given: str, shortened: str, cuts: list[tuple[int, int]]) -> None:
+    """Make each marker's offset and phrase those of the text as it was given."""
+    starts = [at for at, _ in cuts]
+
+    def original(at: int) -> int:
+        i = bisect_right(starts, at)
+        return at + cuts[i - 1][1] if i else at
+
+    for marker in part["markers"]:
+        # The offset is where the match begins, which can be blank space before the phrase.
+        first = shortened.index(marker["phrase"], marker["at"])
+        marker["phrase"] = given[original(first) : original(first + len(marker["phrase"]) - 1) + 1]
+        marker["at"] = original(marker["at"])
+
+
 def _part(text: str, markers) -> dict:
     found = [m for m in _find(text, markers) if not _in_option_note(text, m["at"])]
     return {"stated": bool(found), "markers": found}
@@ -481,6 +519,8 @@ def read_parts(text: str) -> dict:
     """
     if not isinstance(text, str):
         raise ValueError("text must be a string")
+    given_text = text
+    text, cuts = _shorten_blank_runs(text)
     purpose = _part(text, _PURPOSE)
     fallback = _part(text, _FALLBACK)
     # What an offered answer or a quotation says is not what the text itself says will happen.
@@ -493,6 +533,9 @@ def read_parts(text: str) -> dict:
     given = [m for m in _find(text, _CONTEXT) + _background(text) if not _in_option_note(text, m["at"])]
     given.sort(key=lambda m: m["at"])
     context = {"stated": bool(given), "markers": given}
+    if cuts:
+        for part in (purpose, fallback, next_step, audience, limits, context):
+            _restore(part, given_text, text, cuts)
     return {
         "engine": __version__,
         "purpose": purpose,

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.2] - 2027-01-01
+
+### Fixed
+
+- `read_parts` no longer stalls on a long run of blank space. Patterns that look for the start of a
+  line tried every blank character of the run anew, so 20,000 spaces took 14 seconds and 2,000 blank
+  lines took more than two minutes, which also held up every other caller of the same server. A run of
+  nine or more blank characters is now shortened before matching, and each marker's phrase and offset are
+  still those of the text as given. Readings are unchanged.
+
 ## [0.32.1] - 2027-01-01
 
 ### Fixed
