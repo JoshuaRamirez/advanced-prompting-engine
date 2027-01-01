@@ -336,3 +336,45 @@ def test_a_bare_request_or_the_piece_s_own_contents_are_not_context(text):
     r = read_parts(text)
     assert r["context"] == {"stated": False, "markers": []}
     assert "context" not in r["line"]
+
+
+def _says_what_happens(text):
+    r = read_parts(text)
+    return r["fallback"]["stated"] or r["next_step"]["stated"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Shall we renew the lease? Doing nothing keeps the old rent for a year.",
+        "May I add the plugin? If you skip it, the site still works for current members.",
+        "The roof leak remains until the repair crew comes.",
+        "On hold since Tuesday: the move to the new office.",
+        "The audit is finished. Nothing is asked of you.",
+        "The question is withdrawn. Nothing to answer.",
+        "FYI the venue changed its opening hours.",
+        "My plan, already under way: one draft, one review.",
+        "I'm having the contract checked now. Do you approve the price?",
+        "The first two chapters are edited. Next session: chapter three.",
+        "Two faults are left, and each has its own ticket.",
+        "Yes, there is a remedy for each fault. I will send the figures on Friday.",
+    ],
+)
+def test_what_follows_without_an_answer_is_read(text):
+    assert _says_what_happens(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Which frame do you prefer, oak or brass? The painting stays as it is in either case.",
+        "**Should I run the survey once the office is open?** It takes an hour.",
+        'The clerk wrote: "no form was attached, so nothing happens". Who should call her?',
+        "The script refuses unless file names match the list.",
+        "Which colour?\nblue: paint it blue [cheap]\ngrey: leave it grey until you decide [free, but dull]",
+        "ok: the list is fine, I will add the items myself [easy: one word]",
+        "The complaint filed for case 12 was read.",
+    ],
+)
+def test_an_offered_answer_a_quotation_or_a_question_is_not_what_follows(text):
+    assert not _says_what_happens(text)
