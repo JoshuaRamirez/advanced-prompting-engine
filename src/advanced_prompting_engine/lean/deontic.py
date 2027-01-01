@@ -38,16 +38,16 @@ _PIECE = r"(?:it|this|that|they|these|those|there|(?:the|your|each|every) (?:[\w
 # The orders that most often carry "if needed"; a list of things ("gloves if needed") is no order.
 _DO = (
     r"(?:use|add|include|make|make up|invent|guess|speculate|assume|ask|change|adjust|expand|shorten|skip|omit|leave|split|combine|improvise|estimate|"
-    r"write|give|provide|explain|search|look up|correct|edit|rewrite|replace|remove|repeat|continue|feel free|do|try|be|put|keep|take|cite|quote|create|draw|round)"
+    r"write|give|provide|explain|search|look up|correct|edit|rewrite|replace|remove|repeat|continue|try|put|keep|take|cite|quote|create|draw|round)"
 )
 _WISH = r"(?:like|want|wish|prefer|please|choose|feel like|see fit|think (?:is )?(?:best|fits?|right))"
 
 _PERMISSION: tuple[tuple[str, str], ...] = (
     # A possibility granted to the reader, in the main clause.
     ("may", r"(?!\W*so\b)" + _LEAD + rf"you(?:['’]re| are)?\s+{_ADV}(?:can|may(?! (?:be|have|need|want|find|notice|think|know|wonder|recall|remember)\b)|free to|allowed to|welcome to|permitted to)\s+{_ADV}(?!{_ABILITY}\b)\w+"),
-    ("may", r"^if [^,]{3,80}, (?:then )?you\s+" + _ADV + rf"(?:can|may(?! (?:be|have|need|want|find|notice|think|know|wonder|recall|remember)\b))\s+{_ADV}(?!{_ABILITY}\b)\w+"),
+    ("may", r"^\W*if (?!you (?:want|need|wish|would like|['’]d like) to\b)[^,]{3,80}, (?:then )?you\s+" + _ADV + rf"(?:can|may(?! (?:be|have|need|want|find|notice|think|know|wonder|recall|remember)\b))\s+{_ADV}(?!{_ABILITY}\b)\w+"),
     ("may", r"\byou (?:have|['’]ve got|have got) (?:my |full |complete )?(?:permission|leave|freedom|free rein)\b"),
-    ("invitation", r"\b(?:feel|be) free\b(?! (?:from|of)\b)|\bbe my guest\b|\bhelp yourself\b"),
+    ("invitation", r"\b(?:feel|be) free\b(?! (?:from|of)\b)|\bbe my guest\b|\bhelp yourself\b|\b(?:do not|don['’]?t) (?:hesitate|be afraid|be shy)\b"),
     ("invitation", r"(?!.*\bplease\b)" + _LEAD + r"(?:you (?:can|may) )?(?:go (?:right )?ahead|go for it)\b(?! and\b)"),
     # The same possibility granted of an act or a thing: "it is fine to guess", "any order is fine".
     ("impersonal leave", _LEAD + rf"(?:(?:it|this|that)(?:['’]s| is| would be| will be) )?(?:also |perfectly |totally |completely |absolutely |quite )?{_LEAVE} (?:to|if|for you to|with me (?:to|if))\b(?! (?:you|it|they) (?:can|do|does|is|are)\s*(?:not|n?['’]?t)\b)"),
@@ -57,6 +57,9 @@ _PERMISSION: tuple[tuple[str, str], ...] = (
     ("free choice", r"\b(?:is|['’]s|are|leave (?:it|that|this|[\w ]{1,30})) (?:entirely |all |completely |totally )?up to you\b|^\W*up to you\b"),
     ("free choice", r"\b(?:your (?:choice|call|pick|discretion)|of your (?:own )?(?:choice|choosing)|you (?:decide|choose|pick))\b(?=\s*(?:$|[.,;:!)]))"),
     ("free choice", rf"\b(?:however|whatever|whichever|wherever|whenever|as (?:many|much|long|few)(?: [\w-]+){{0,3}} as|any(?: [\w-]+){{1,4}}|anything|any way|anyone)\s+(?:that )?you(?:['’]d)? {_WISH}\b"),
+    ("free choice", _LEAD + r"(?:you|i(?:['’]ll| will)? let you) (?:get to |can )?(?:pick|choose|decide)\b(?! (?:to|not)\b)"),
+    ("free choice", r"\b(?:i|we) (?:have no|do not have an?y?|don['’]?t have an?y?|dont have an?y?) (?:particular |specific |strong |real )?preferences?\b|\bno preferences?\b"),
+    ("free choice", r"\b(?:nothing|no one thing|no [a-z]+) in particular\b"),
     ("free choice", rf"\bas you {_WISH}\b"),
     ("free choice", _LEAD + r"(?:just )?(?:pick|choose|use|take|select|invent|write|give me|tell me|make up) (?:any|anything|whatever|whichever)\b"),
     ("free choice", r"\b(?:i|we) (?:do not|don['’]?t|dont) (?:really )?(?:care|mind)\b(?! (?:about|for)\b)"),
@@ -67,12 +70,13 @@ _PERMISSION: tuple[tuple[str, str], ...] = (
 
 _RELEASE: tuple[tuple[str, str], ...] = (
     # A necessity denied of the reader or of the piece. "You don't have to be so rude" is a reproach.
-    ("no duty", rf"(?:{_LEAD}|, |\b(?:that|to me|i (?:think|guess|mean)) )(?:you|{_PIECE})\s*{_ADV}(?:do|does|did|need|is|are|will|would|has|have)\s*{_NOT}\s+(?:really |actually |even |necessarily )?(?:have to|need(?:ed)?|necessary|required?|obliged|necessarily|got to|matter|important)\b(?! (?:to )?(?:be|sound|act|get) (?:so|that|such|this)\b)"),
+    ("no duty", rf"(?:{_LEAD}|, |\b(?:that|to me|i (?:think|guess|mean)) )(?:you|we|{_PIECE})\s*{_ADV}(?:do|does|did|need|is|are|will|would|has|have)\s*{_NOT}\s+(?:really |actually |even |necessarily )?(?:have to|need(?:ed)?|necessary|required?|obliged|necessarily|got to|matter|important)\b(?! (?:to )?(?:be|sound|act|get) (?:so|that|such|this)\b)"),
     ("no duty", _LEAD + rf"you need(?:n['’]?t| not)\b|{_LEAD}you (?:are|['’]re) (?:under )?no(?:t| longer)? (?:obligation|obliged|required|expected)\b"),
     ("no duty", _LEAD + r"(?:there(?:['’]s| is| was| will be) |you have |i see |with )?(?:really )?(?:no|not any|zero) (?:need|obligation|requirement|rush|hurry|pressure)\b"),
     ("no duty", _LEAD + r"(?:it(?:['’]s| is) )?(?:not|no longer) (?:really |strictly )?(?:necessary|needed|required|important|relevant)\b"),
     ("no duty", _LEAD + r"(?!(?:i|we|he|she|why|how|what|if|who)\b)(?:[\w'’-]+ ){1,4}(?:does|do|is|are)\s*(?:not|n['’]?t) (?:really )?(?:matter|important|relevant|necessary|required)\b(?=\s*(?:$|[.,;:!)]|here\b|to me\b|for (?:me|this|now)\b))"),
     ("no duty", r"\b(?:ok|okay|fine|alright|all right|no problem) if (?:you|it|there|they) (?:can|do|does|is|are|could|have)\s*(?:not|n?['’]?t|no)\b|\b(?:ok|okay|fine|alright|all right|no problem) (?:not to|if not)\b"),
+    ("no duty", _LEAD + r"(?:do not|does not|doesn['’]?t|don['’]?t|no) matter\b(?! (?:what|how|who|if|where|when)\b)"),
     # A worry lifted.
     ("worry lifted", _LEAD + rf"(?:you )?(?:(?:do|need) ?{_NOT}|dont|no need to) (?:you )?(?:have to |need to )?(?:even )?(?:worry|bother|sweat|stress|fret|mind|feel (?:obliged|pressured|bad|sorry))\b"),
     ("worry lifted", _LEAD + r"no (?:worries|bother|apolog(?:y|ies) (?:needed|necessary|required))\b"),
@@ -82,9 +86,11 @@ _RELEASE: tuple[tuple[str, str], ...] = (
     ("withdrawn", _LEAD + r"(?:you (?:can|may|could) |let['’]?s |just |please )*(?:leave|skip|ignore|forget|drop|stop)\b[^.?!]{1,50}\b(?:for now|for later|for the moment|for today|this time)\b"),
     ("withdrawn", _LEAD + rf"you\s+{_ADV}(?:can|may)\s+{_ADV}(?:stop|skip|omit|ignore|leave out|drop|forget|disregard|relax|rest)\b"),
     ("withdrawn", r"\bi (?:no longer (?:need|want|require)|(?:do not|don['’]?t|dont) (?:need|want)\b[^.?!,]{0,40}\b(?:any ?more|any longer|after all|now))\b"),
+    ("withdrawn", r"\bi(?:['’]ve| have)? (?:given up|gave up) on\b(?! me\b)"),
     # Nothing further is asked.
     ("enough", _LEAD + r"(?:i think |i guess |i believe )?(?:that|this|it)(?:['’]s|['’]ll be| is| was| will be| should be| would be) (?:all|enough|it|everything)\b(?=\s*(?:$|[.,;:!)]|for (?:now|today|me|the moment)\b|thanks\b|thank\b|(?:the [\w]+ )?(?:that )?i (?:need|needed|want|wanted)\b|from me\b))"),
-    ("enough", _LEAD + r"(?:i (?:do not|don['’]?t) (?:need|want|have) anything|nothing) (?:else|more|further)\b(?: (?:is )?(?:needed|required|for now|questions|thanks|thank you|to (?:ask|add)))?(?=\s*(?:$|[.,;:!)]))"),
+    ("enough", _LEAD + r"(?:i (?:do not|don['’]?t) (?:need|want|have) anything|(?:i (?:have |need |want )|there is )?nothing) (?:else|more|further)\b(?: (?:is )?(?:needed|required|for now|questions|thanks|thank you|to (?:ask|add|say)))?(?=\s*(?:$|[.,;:!)]))"),
+    ("enough", r"\b(?:i |we )?(?:(?:really |currently )?(?:do not|don['’]?t|dont) (?:really )?have any|have no|no) (?:more|other|further|additional) (?:questions?|requests?|needs?)\b"),
 )
 
 _PERMISSION_RX = tuple((k, re.compile(p, _I)) for k, p in _PERMISSION)

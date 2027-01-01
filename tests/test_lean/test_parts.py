@@ -393,6 +393,9 @@ def test_an_offered_answer_a_quotation_or_a_question_is_not_what_follows(text):
         ("Plan the route. The stops are up to you.", "free choice"),
         ("Give me a recipe with whatever you prefer.", "free choice"),
         ("I don't mind if it is long.", "free choice"),
+        ("Add an animal to the story. You pick which one.", "free choice"),
+        ("I have no preference for the colour.", "free choice"),
+        ("Do not hesitate to ask.", "invitation"),
     ],
 )
 def test_what_the_reader_is_left_free_to_do_is_a_permission(text, kind):
@@ -415,6 +418,9 @@ def test_what_the_reader_is_left_free_to_do_is_a_permission(text, kind):
         ("Forget my last question.", "withdrawn"),
         ("Leave the tests for now.", "withdrawn"),
         ("Thanks, that will be all.", "enough"),
+        ("No, I do not have any other questions.", "enough"),
+        ("I have nothing else to add.", "enough"),
+        ("We don't have to use words, moves are enough.", "no duty"),
     ],
 )
 def test_what_the_reader_is_freed_from_is_a_release(text, kind):
@@ -435,6 +441,7 @@ def test_what_the_reader_is_freed_from_is_a_release(text, kind):
         "You may not use emojis.",
         "You can speak French, right?",  # ability
         "You may be confused.",  # likelihood
+        "If you want to find the chords, you can use an app.",  # advice on a means
         "Explain it so you can check the sum.",  # a subordinate clause
         "You don't have to be so rude.",  # a reproach
         'Translate "you can sit anywhere" into Dutch.',  # a quotation
