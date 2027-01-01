@@ -108,16 +108,18 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("alternative", r"\bfailing (?:that|this|which)\b"),
     # "unless" counts when what follows is someone's word or decision ("unless told
     # otherwise", "unless he names another"), not a plain exception ("unless critical").
-    ("negative condition", rf"\bunless\b(?=[^.;:?!\n]{{0,50}}?\b(?:told|otherwise|{_REPLY}s?|names|says|answers|replies|objects|decides|asks|tells|hears)\b)"),
+    ("negative condition", rf"\bunless\b(?=[^.;:?!\n]{{0,50}}?\b(?:told|otherwise|{_REPLY}s?|{_SUBJ} names?|someone names|says|answers|replies|objects|decides|asks|tells|hears)\b)"),
     ("negative condition", r"\bif (?:not|no|nothing|none)\b"),
     # A condition on failure or absence, whatever its subject: "if the server is down",
     # "if the language lacks it", "if you do not hear back".
     ("negative condition", rf"\b(?:if|in case)\b[^.;:?!\n]{{1,60}}?\b(?:{_FAILS})\b"),
     ("negative condition", r"\bwhen (?:none|nothing)\b"),
+    # What follows from leaving it: "doing nothing keeps the old price", "if you skip it, the page still works".
+    ("negative condition", r"\b(?:doing|saying) nothing\b(?= \w+s\b)|\bif you (?:do nothing|say nothing|skip|ignore)\b"),
     ("negative condition", rf"\b(?:absent|without) (?:an?|any|your|his|her|their) {_REPLY}s?\b"),
     # "By default, ..." opens a clause; "it is off by default" only describes a setting.
     ("stated default", r"(?:^|(?<=[.;:!?(,\n])\s*)by default\b"),
-    ("stated default", r"\b(?:my|our|the|your) default\b(?=\s+(?:is|will|would|stays|remains)\b|\s*:)"),
+    ("stated default", r"\b(?:my|our|the|your) default\b(?=\s+(?:is|will|would|stays|remains)\b|\s*[:,])"),
     ("stated default", r"(?:^|\n)\s*[*_#-]*\s*default\s*[*_]*\s*:"),
     ("stated default", r"\bfall ?back\b"),
     ("waiting default", r"\buntil (?:you|he|she|they|someone|then|told)\b"),
@@ -127,7 +129,11 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("waiting default", rf"\b{_SUBJ}(?:'ll| will| would| shall) (?:wait|hold|keep|leave|stay|pause)\b"),
     # Something waits on the reader's word: "the merge waits for an answer", "held for your reply".
     ("waiting default", rf"\b(?:waits?|waiting|held|holds?) (?:for|on) (?:an?|your|his|her|their|the) {_REPLY}s?\b"),
-    ("status quo", r"\b(?:stays|remains|stay|remain|is left|are left) (?:as (?:it is|they are|is)|unchanged|in place|on hold)\b"),
+    # Not "stays as it is in either case", which is said of every answer.
+    ("status quo", r"\b(?:stays|remains|stay|remain|is left|are left) (?:as (?:it is|they are|is)|unchanged|in place|on hold)\b(?! (?:in (?:either|any|both) cases?|either way|whatever|regardless)\b)"),
+    # "The error remains until the repair runs".
+    ("status quo", r"\b(?:stays|remains|stay|remain)\b[^.;:?!\n]{0,60}?\buntil\b"),
+    ("status quo", r"(?:^|(?<=[.;:!?\n])\s*)on hold\b"),
     # "Nothing changes" as a clause of its own. After a colon it labels an option's
     # effect ("no: keep it; safe: nothing changes"), and "it changes nothing" says an
     # action is harmless; neither says what happens without an answer.
@@ -136,6 +142,9 @@ FALLBACK_MARKERS: tuple[tuple[str, str], ...] = (
     ("no answer needed", r"\b(?:no action|nothing) (?:is )?(?:needed|required)\b"),
     # "Nothing needs you", "it needs nothing from you", "nothing for you to do".
     ("no answer needed", r"\bnothing (?:needs|requires) (?:you|him|her|them)\b|\bneeds? nothing from\b|\bnothing for (?:you|him|her|them) to do\b"),
+    ("no answer needed", r"\bnothing (?:more )?(?:is )?(?:asked|needed|required|wanted) (?:of|from) (?:you|him|her|them)\b|\bnothing from (?:you|him|her|them) is (?:needed|required)\b"),
+    ("no answer needed", r"(?:^|(?<=[.;!?\n])\s*)nothing (?:for you )?to (?:answer|do|decide)\b"),
+    ("no answer needed", r"\bfyi\b|\bfor your information\b|\bfor information only\b"),
     # What must happen when the work fails, stated as a rule rather than an if-clause:
     # "a build that fails the check is refused", "any other failure stops the run",
     # "a script that refuses is a stop", "an error message instead of a blank chart",
@@ -334,16 +343,20 @@ NEXT_STEP_MARKERS: tuple[tuple[str, str], ...] = (
     ("under way", r"\b(?:is|are) (?:now|still|currently|already) (?:running|building|testing|working|waiting|being \w+ed)\b"),
     ("under way", r"\b(?:is|are) (?:running|building|testing)(?: now)?(?=\s*(?:[.;,)\n]|$))"),
     ("under way", r"\b(?:has|have) been (?:running|building|testing|working)\b"),
-    ("under way", r"\b(?:is|are) (?:under ?way|in progress|starting)\b"),
+    ("under way", r"\b(?:(?:is|are) (?:under ?way|in progress|starting)|(?:already|now) under ?way)\b"),
+    # "I'm having it reviewed now".
+    ("under way", r"\b(?:i|we)(?:'m| am|'re| are) (?:now |already |still )?(?!asking\b|going\b)\w+ing\b(?=[^.;:?!\n]{0,60}?\bnow\b)|\b(?:i|we)(?:'m| am|'re| are) (?:now|already|still) (?!asking\b|going\b)\w+ing\b"),
     # "Stage 4 starting." as a clause of its own.
     ("under way", r"\bstarting(?: now)?(?=\s*(?:[.;\n]|$))"),
-    ("scheduled", rf"(?:^|(?<=[.;\n])\s*)[*_-]*\s*(?:next|{_DAY})\s*[*_]*\s*:"),
+    ("scheduled", rf"(?:^|(?<=[.;\n])\s*)[*_-]*\s*(?:next(?: (?!to\b)\w+)?|what (?:happens|comes|follows) (?:now|next)|{_DAY})\s*[*_]*\s*:"),
     # "Next report in two hours", "Round 27 starts the count".
     ("scheduled", r"\bnext \w+ (?:in (?:about |around )?(?:\d|an?\b|one|two|three|four|five|six)|at \d|tomorrow|tonight)"),
     ("scheduled", r"\b(?:round|stage|phase|step|part|batch|wave|sprint|week|day) \d+ (?:starts|begins|follows|turns to|comes next|is next)\b"),
     ("scheduled", r"\b(?:goes|go) (?:live|out) (?:with|in|on|at|tomorrow|tonight|after|when|once)\b"),
     ("scheduled", r"\bfollows? (?:after|in|at|once|when|tomorrow|tonight|next)\b"),
-    ("queued", r"\b(?:filed|queued|scheduled)\s+(?:as|for)\b|\b(?:queued|scheduled)\s+to\s+\w+"),
+    ("queued", r"\bfiled\s+(?:as|for(?! \w+ \d))\b|\b(?:queued|scheduled)\s+(?:as|for)\b|\b(?:queued|scheduled)\s+to\s+\w+"),
+    # "The two leftovers each have their own ticket".
+    ("queued", r"\b(?:has|have|under|gets?) (?:its|their) own (?:tasks?|tickets?|issues?|cards?)\b"),
 )
 # A step that waits on the reader, or is only offered, is not a commitment.
 _ON_READER = re.compile(
@@ -352,7 +365,11 @@ _ON_READER = re.compile(
     re.IGNORECASE,
 )
 # "- yes: ...", "No, keep it ...", "later: I will do it myself": a line that offers an answer.
-_OPTION_LINE = re.compile(r"\s*(?:[-*]\s+)?(?:or\s+)?[\"'*]*(?:(?:yes|no|option \w+)\s*[:,]|(?:later|wait|hold|keep)\s*:)", re.IGNORECASE)
+_OPTION_LINE = re.compile(r"\s*(?:[-*]\s+)?(?:or\s+)?[\"'*]*(?:(?:yes|no|option \w+)\s*:|(?:later|wait|hold|keep)\s*:)", re.IGNORECASE)
+# "No, keep it as it is." offers an answer; what follows in the same paragraph ("Yes, I agree. I will send it.") does not.
+_OPTION_OPENING = re.compile(r"\s*(?:[-*]\s+)?(?:or\s+)?[\"'*]*(?:yes|no|option \w+)\s*,", re.IGNORECASE)
+# "keep: leave it until spring [cheaper, slower]": a labelled answer with a note in brackets at its end.
+_NOTED_OPTION = re.compile(r"\s*(?:[-*]\s+|\d+[.)]?\s+)?[\"'*]*[\w' -]{1,40}:\s[^\n]*\[[^\]\n]*\]?[\"'*;. ]*$")
 # "No round is running", "what is running": nothing is said to go on.
 _DENIED = re.compile(r"\b(?:no|none|nothing|what|which|whether|not|never)\b[^,;:]{0,40}$", re.IGNORECASE)
 
@@ -366,19 +383,33 @@ _NEXT_STEP = tuple((kind, re.compile(p, re.IGNORECASE)) for kind, p in NEXT_STEP
 
 def _sentence(text: str, at: int) -> tuple[int, int]:
     """The bounds of the sentence (or line) that holds offset ``at``."""
-    start = max(0, *(m.end() for m in re.finditer(r"[.;?!](?=\s)|\n", text[:at])), 0)
-    end = re.compile(r"[.;?!](?=\s|$)|\n").search(text, at)
+    start = max(0, *(m.end() for m in re.finditer(r"[.;?!][*_\"')]*(?=\s)|\n", text[:at])), 0)
+    end = re.compile(r"[.;?!][*_\"')]*(?=\s|$)|\n").search(text, at)
     return start, end.end() if end else len(text)
+
+
+def _offered(text: str, at: int) -> bool:
+    """Whether ``at`` lies in an answer that the text offers to its reader."""
+    start = text.rfind("\n", 0, at) + 1
+    line = text[start:].split("\n", 1)[0]
+    if _OPTION_LINE.match(line) or _NOTED_OPTION.match(line):
+        return True
+    return bool(_OPTION_OPENING.match(line)) and not re.search(r"[.;?!]\s", text[start:at])
+
+
+def _quoted(text: str, at: int) -> bool:
+    """Whether ``at`` lies inside double quotation marks opened on its own line."""
+    before = text[text.rfind("\n", 0, at) + 1 : at]
+    return before.count('"') % 2 == 1 or before.count("“") > before.count("”")
 
 
 def _own_step(text: str, at: int) -> bool:
     """Whether the step at ``at`` is the writer's own, not offered, asked or quoted."""
     start, end = _sentence(text, at)
     sentence = text[start:end]
-    if sentence.rstrip().endswith("?") or _ON_READER.search(sentence):
+    if sentence.rstrip(" \n*_\"')").endswith("?") or _ON_READER.search(sentence):
         return False
-    line = text[text.rfind("\n", 0, at) + 1 :]
-    if _OPTION_LINE.match(line):
+    if _offered(text, at):
         return False
     before = text[start:at]
     if _DENIED.search(before):
@@ -452,6 +483,9 @@ def read_parts(text: str) -> dict:
         raise ValueError("text must be a string")
     purpose = _part(text, _PURPOSE)
     fallback = _part(text, _FALLBACK)
+    # What an offered answer or a quotation says is not what the text itself says will happen.
+    kept = [m for m in fallback["markers"] if not _offered(text, m["at"]) and not _quoted(text, m["at"])]
+    fallback = {"stated": bool(kept), "markers": kept}
     steps = [m for m in _find(text, _NEXT_STEP) if _own_step(text, m["at"])]
     next_step = {"stated": bool(steps), "markers": steps}
     audience = _part(text, _AUDIENCE)
