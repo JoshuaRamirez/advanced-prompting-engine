@@ -309,9 +309,14 @@ r["next_step"]["stated"]   # True
 r["fallback"]["stated"]    # False: nothing here depends on failure or silence
 ```
 
-To ask whether a text says what happens without an answer, take either part. On 40 held-out
-reports and requests, labelled before any marker ran, that agrees with the labels on 31 (0.28.0:
-23); it misses 6 of the 20 that say so and reports 3 that do not. It is experimental.
+To ask whether a text says what happens without an answer, take either part. 0.32.1 also reads what
+follows from leaving something alone ("doing nothing keeps the old price"), a state that lasts
+until an event, and a plain "nothing to answer"; it no longer counts words inside a quotation or an
+offered answer. On 80 held-out reports and requests, labelled before the frozen markers were scored on
+them, it agrees with the labels on 58 (0.32.0: 55, a difference that chance can explain); it misses 17
+of the 52 that say so and reports 5 of the 28 that do not. An earlier, smaller set gave 31 of 40, which
+was too favourable. What it misses is mostly a next step told in plain words without a marker ("the
+upload follows by itself"). It is experimental.
 
 `audience` (0.30.0) reads whether the text says who the piece it asks for is for: a named
 audience ("aimed at beginners"), a piece made for or addressed to someone ("a summary for the

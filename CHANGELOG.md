@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.1] - 2027-01-01
+
+### Fixed
+
+- `read_parts` reads more of what a text says will happen without an answer. `fallback` now counts the
+  effect of leaving something alone ("doing nothing keeps the old price", "if you skip it, ..."), a
+  state that lasts until an event ("the leak remains until the crew comes"), "on hold", and "nothing is
+  asked of you", "nothing to answer" and "for your information". `next_step` now counts work that the
+  writer has under way ("I'm having it checked now"), a labelled next step ("Next session: ...") and a
+  fault that has its own ticket. A paragraph that opens with "Yes, ..." is no longer taken for an
+  offered answer as a whole.
+- `fallback` no longer counts words inside a quotation or an offered answer ("grey: leave it grey until
+  you decide [free, but dull]"), nor "stays as it is in either case". `next_step` no longer counts a
+  bold question ("**Should I run it once the office is open?**").
+- The README's figure for this reading is corrected. On 80 new held-out texts, labelled before the
+  frozen markers were scored on them, it agrees with the labels on 58, against 55 for 0.32.0. The
+  earlier figure, 31 of 40, was too favourable. The two parts stay experimental.
+
 ## [0.32.0] - 2026-12-30
 
 ### Added
