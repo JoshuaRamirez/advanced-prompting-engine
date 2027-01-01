@@ -103,6 +103,8 @@ _BREAK = re.compile(
     r"|\s(?=(?:and|but|so|or|then|because|although|though) (?:also |then |please |just )*(?:you|it|this|that['’]?s?|feel|no|there|do not|don['’]?t|never|any)\b)",
     _I,
 )
+# A run of text this long without a break is no clause; what follows is not read, which bounds the cost.
+_LONGEST = 600
 _ASKS = re.compile(r"^\W*(?:(?:and|but|so|or|then|also|ok|okay|well)\W+)*(?:what|which|who|whom|whose|when|where|why|how|at what|in what|can|could|may|might|do|does|did|is|are|am|was|were|will|would|should|shall|have|has)\b(?! not\b|n['’]?t (?:worry|bother|mind))", _I)
 _CONDITION = re.compile(r"^\W*(?:if|unless|when|because|since|so that|whether)\b[^,]*$", _I)
 
@@ -120,7 +122,7 @@ def _clauses(text: str):
         cuts.append(len(sentence))
         spans = [(a, b) for a, b in zip(cuts, cuts[1:]) if re.search(r"\w", sentence[a:b])]
         for i, (a, b) in enumerate(spans):
-            clause = sentence[a:b]
+            clause = sentence[a : min(b, a + _LONGEST)]
             bracketed = sentence[:a].rstrip().endswith("(")
             if asked and not bracketed and (i == len(spans) - 1 or _ASKS.match(clause)):
                 continue

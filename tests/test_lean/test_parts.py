@@ -1,8 +1,11 @@
 """read_parts: purpose and fallback read apart from the text's subject."""
 
+import time
+
 import pytest
 
 from advanced_prompting_engine import read_parts
+from advanced_prompting_engine.lean.deontic import read_permission, read_release
 
 
 def test_both_parts_stated():
@@ -461,3 +464,11 @@ def test_a_denied_possibility_and_a_denied_necessity_are_told_apart():
     assert not ban["permission"]["stated"] and not ban["release"]["stated"]
     assert freed["release"]["stated"] and not freed["permission"]["stated"]
     assert freed["line"].endswith('release: stated ("You need not")')
+
+
+@pytest.mark.parametrize("text", ["and then ok well so " * 3000, "x " * 20000, "the " * 5000 + "is fine"])
+def test_a_long_run_without_a_break_is_read_quickly(text):
+    started = time.perf_counter()
+    read_permission(text)
+    read_release(text)
+    assert time.perf_counter() - started < 2
