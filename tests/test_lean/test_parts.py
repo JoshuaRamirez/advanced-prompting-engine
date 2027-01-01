@@ -378,3 +378,79 @@ def test_what_follows_without_an_answer_is_read(text):
 )
 def test_an_offered_answer_a_quotation_or_a_question_is_not_what_follows(text):
     assert not _says_what_happens(text)
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("Name the villain. You can use any language you like.", "may"),
+        ("If the names are missing, you may invent them.", "may"),
+        ("Plan a picnic (add a game if needed).", "left open"),
+        ("Write me a toast, and feel free to be rude.", "invitation"),
+        ("Roughly how tall is it? It is okay to guess.", "impersonal leave"),
+        ("List ten rivers. Any order is fine.", "impersonal leave"),
+        ("Draw a floor plan. A rough sketch will do.", "impersonal leave"),
+        ("Plan the route. The stops are up to you.", "free choice"),
+        ("Give me a recipe with whatever you prefer.", "free choice"),
+        ("I don't mind if it is long.", "free choice"),
+    ],
+)
+def test_what_the_reader_is_left_free_to_do_is_a_permission(text, kind):
+    part = read_parts(text)["permission"]
+    assert part["stated"], text
+    assert kind in {m["marker"] for m in part["markers"]}
+    assert all(text[m["at"] :].startswith(m["phrase"]) for m in part["markers"])
+
+
+@pytest.mark.parametrize(
+    "text, kind",
+    [
+        ("Write a song. It doesn't have to rhyme.", "no duty"),
+        ("You don't need to cite anything.", "no duty"),
+        ("Summarise it. No need to explain.", "no duty"),
+        ("The order does not matter.", "no duty"),
+        ("It is fine if you can't find all of them.", "no duty"),
+        ("Don't worry about the spelling.", "worry lifted"),
+        ("Never mind, I found it.", "withdrawn"),
+        ("Forget my last question.", "withdrawn"),
+        ("Leave the tests for now.", "withdrawn"),
+        ("Thanks, that will be all.", "enough"),
+    ],
+)
+def test_what_the_reader_is_freed_from_is_a_release(text, kind):
+    part = read_parts(text)["release"]
+    assert part["stated"], text
+    assert kind in {m["marker"] for m in part["markers"]}
+    assert all(text[m["at"] :].startswith(m["phrase"]) for m in part["markers"])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Can you write a poem?",  # a request
+        "Am I allowed to park here?",  # the subject
+        "Staff may leave at five.",  # someone else's freedom
+        "Do I have to pay tax on a gift?",
+        "Do not use jargon.",  # a prohibition takes freedom away
+        "You may not use emojis.",
+        "You can speak French, right?",  # ability
+        "You may be confused.",  # likelihood
+        "Explain it so you can check the sum.",  # a subordinate clause
+        "You don't have to be so rude.",  # a reproach
+        'Translate "you can sit anywhere" into Dutch.',  # a quotation
+        "Pack gloves, a scarf, batteries if needed.",  # a list of things
+    ],
+)
+def test_ability_a_question_a_ban_or_another_s_freedom_is_neither(text):
+    r = read_parts(text)
+    assert not r["permission"]["stated"], r["permission"]
+    assert not r["release"]["stated"], r["release"]
+    assert "permission" not in r["line"] and "release" not in r["line"]
+
+
+def test_a_denied_possibility_and_a_denied_necessity_are_told_apart():
+    ban = read_parts("You may not cite sources.")
+    freed = read_parts("You need not cite sources.")
+    assert not ban["permission"]["stated"] and not ban["release"]["stated"]
+    assert freed["release"]["stated"] and not freed["permission"]["stated"]
+    assert freed["line"].endswith('release: stated ("You need not")')

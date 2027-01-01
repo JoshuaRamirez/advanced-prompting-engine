@@ -71,6 +71,7 @@ from __future__ import annotations
 import re
 
 from advanced_prompting_engine import __version__
+from advanced_prompting_engine.lean.deontic import read_permission, read_release
 
 _SUBJ = r"(?:i|we|you|they|he|she|it)"
 _REPLY = r"(?:answer|reply|response|word|objection|decision|input)"
@@ -493,6 +494,10 @@ def read_parts(text: str) -> dict:
     given = [m for m in _find(text, _CONTEXT) + _background(text) if not _in_option_note(text, m["at"])]
     given.sort(key=lambda m: m["at"])
     context = {"stated": bool(given), "markers": given}
+    permission = read_permission(text, _quoted)
+    release = read_release(text, _quoted)
+    permission = {"stated": bool(permission), "markers": permission}
+    release = {"stated": bool(release), "markers": release}
     return {
         "engine": __version__,
         "purpose": purpose,
@@ -501,11 +506,13 @@ def read_parts(text: str) -> dict:
         "audience": audience,
         "limits": limits,
         "context": context,
-        "line": _line(purpose, fallback, next_step, audience, limits, context),
+        "permission": permission,
+        "release": release,
+        "line": _line(purpose, fallback, next_step, audience, limits, context, permission, release),
     }
 
 
-def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits: dict, context: dict) -> str:
+def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits: dict, context: dict, permission: dict, release: dict) -> str:
     def say(name, part):
         if not part["stated"]:
             return f"{name}: not stated"
@@ -514,7 +521,14 @@ def _line(purpose: dict, fallback: dict, next_step: dict, audience: dict, limits
 
     line = f"{say('purpose', purpose)}; {say('fallback', fallback)}"
     # Named only when stated: most requests owe no next step, and many are for the reader alone.
-    for name, part in (("next step", next_step), ("audience", audience), ("limits", limits), ("context", context)):
+    for name, part in (
+        ("next step", next_step),
+        ("audience", audience),
+        ("limits", limits),
+        ("context", context),
+        ("permission", permission),
+        ("release", release),
+    ):
         if part["stated"]:
             line = f"{line}; {say(name, part)}"
     return line
